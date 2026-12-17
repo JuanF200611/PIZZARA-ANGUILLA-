@@ -1,0 +1,179 @@
+name: 🚀 Release Pizarra Anguilla
+
+on:
+  push:
+    tags:
+      - 'v*'           # Tags como v1.0.0, v1.0.1, etc.
+    branches:
+      - main           # También en push a main (opcional)
+  workflow_dispatch:   # Permite ejecución manual desde GitHub
+
+permissions:
+  contents: write      # Para crear releases
+  packages: write      # Para artifacts
+
+jobs:
+  build-and-release:
+    name: Build Windows Installer
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Si usas token personal para repo privado:
+      # GH_TOKEN: ${{ secrets.GH_TOKEN }}
+
+    steps:
+      # 1. Checkout código
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Necesario para electron-builder
+
+      # 2. Setup Node.js
+      - name: 🟢 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: electron/package-lock.json
+
+      # 3. Instalar dependencias
+      - name: 📦 Install dependencies
+        run: npm ci
+        working-directory: ./electron
+
+      # 4. Crear icono
+      - name: 🎨 Create icon
+        run: node create-icon.js
+        working-directory: ./electron
+
+      # 5. Copiar archivos de la app
+      - name: 📁 Copy app files
+        run: |
+          $files = @("index.html", "nuevologo.png", "nuevologo2.png", "anguilla.png", "logoreal.png", "lotekalogo.png", "fondo.png", "qrtelegram.png")
+          foreach ($file in $files) {
+            if (Test-Path "../$file") {
+              Copy-Item "../$file" "." -Force
+              Write-Host "✓ $file"
+            }
+          }
+        shell: pwsh
+        working-directory: ./electron
+
+      # 6. Determinar versión desde tag
+      - name: 🏷️ Extract version
+        id: version
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ($tag -match '^v(.+)$') {
+            $version = $matches[1]
+            echo "VERSION=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            Write-Host "Version: $version"
+          } else {
+            $date = Get-Date -Format "yyyy.MM.dd.HHmm"
+            echo "VERSION=$date" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            Write-Host "Version (date-based): $date"
+          }
+        shell: pwsh
+
+      # 7. Actualizar package.json con versión
+      - name: 📝 Update package.json version
+        run: |
+          $pkg = Get-Content package.json | ConvertFrom-Json
+          $pkg.version = "${{ steps.version.outputs.VERSION }}"
+          $pkg | ConvertTo-Json -Depth 10 | Set-Content package.json -Encoding utf8
+          Write-Host "Updated to version: ${{ steps.version.outputs.VERSION }}"
+        shell: pwsh
+        working-directory: ./electron
+
+      # 8. Build installer
+      - name: 🏗️ Build Windows Installer
+        run: npm run build:win -- --publish=always
+        working-directory: ./electron
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # 9. Build portable version
+      - name: 📦 Build Portable Version
+        run: npm run build:portable
+        working-directory: ./electron
+
+      # 10. Subir artifacts
+      - name: 📤 Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pizarra-Anguilla-Installers
+          path: |
+            electron/dist/*.exe
+            electron/dist/*.blockmap
+          retention-days: 30
+
+      # 11. Crear Release notes automáticas
+      - name: 📝 Generate Release Notes
+        id: release_notes
+        run: |
+          $version = "${{ steps.version.outputs.VERSION }}"
+          $date = Get-Date -Format "yyyy-MM-dd HH:mm"
+
+          $notes = @"
+## 🎰 Pizarra Anguilla v$version
+**Fecha:** $date
+
+### 📥 Descargas
+- **Instalador completo (NSIS):** `Pizarra-Anguilla-$version-Setup.exe` - Instalación estándar con auto-inicio
+- **Versión Portable:** `Pizarra-Anguilla-$version-portable.exe` - Sin instalación, ejecuta directo
+
+### 🔄 Novedades
+- Actualización automática desde GitHub
+- Modo kiosco a pantalla completa
+- Inicio automático al encender Windows
+- Icono en bandeja del sistema
+
+### 🛠️ Instalación
+1. Descargar `Pizarra-Anguilla-$version-Setup.exe`
+2. Ejecutar como administrador
+3. Seguir asistente (crea acceso directo en Inicio y auto-inicio)
+4. La app se inicia minimizada en la bandeja del sistema
+
+### ⚙️ Configuración
+- **Auto-actualización:** Cada hora verifica actualizaciones en GitHub
+- **Auto-inicio:** Se ejecuta al encender Windows (oculta en bandeja)
+- **Salida:** Click derecho en icono bandeja → "Salir"
+
+---
+*Build automático vía GitHub Actions*
+"@
+
+          $notes | Set-Content release-notes.md -Encoding utf8
+          echo "NOTES<<EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          $notes | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          echo "EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+        shell: pwsh
+
+      # 12. Crear/Actualizar Release en GitHub
+      - name: 🚀 Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Pizarra Anguilla v${{ steps.version.outputs.VERSION }}
+          body_path: ./electron/release-notes.md
+          files: |
+            electron/dist/*.exe
+            electron/dist/*.blockmap
+          draft: false
+          prerelease: false
+          generate_release_notes: false
+
+  # Job adicional: Notificar (opcional - Slack, Discord, Email)
+  notify:
+    name: 📢 Notify
+    needs: build-and-release
+    runs-on: ubuntu-latest
+    if: success() && startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: 📝 Release info
+        run: |
+          echo "✅ Release v${{ needs.build-and-release.outputs.VERSION }} creado exitosamente"
+          echo "🔗 https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}"

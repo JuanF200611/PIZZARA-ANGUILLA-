@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Súper Admin | Bancas Kiko & Pizarra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-dark: #0a0c14;
+            --card-bg: #121624;
+            --card-border: #1e2538;
+            --neon-blue: #00f0ff;
+            --neon-orange: #ff7900;
+            --neon-green: #39ff14;
+            --neon-red: #e63946;
+            --neon-purple: #a29bfe;
+            --dorado: #ffcc00;
+            --text-light: #ffffff;
+            --text-muted: #8a99ad;
+            --shadow-glow: 0 8px 32px rgba(0,0,0,0.6);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; background: var(--bg-dark); color: var(--text-light); padding: 15px; min-height: 100vh; }
+        .dashboard { max-width: 1800px; margin: 0 auto; display: flex; flex-direction: column; gap: 15px; }
+
+        header { text-align: center; padding: 15px 0 20px 0; border-bottom: 1px solid var(--card-border); position: relative; }
+        header::after {
+            content: ''; position: absolute; bottom: -1px; left: 50%; transform: translateX(-50%);
+            width: 200px; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-orange), var(--neon-blue), transparent);
+        }
+        header h1 {
+            font-size: 1.8rem; font-weight: 800;
+            background: linear-gradient(135deg, var(--neon-orange), var(--neon-blue));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-transform: uppercase; letter-spacing: 2px;
+        }
+        header p { color: var(--text-muted); margin: 5px 0 0 0; font-size: 0.85rem; letter-spacing: 1px; }
+
+        .tabs-menu {
+            display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+            margin-bottom: 10px; padding-bottom: 15px; border-bottom: 1px solid var(--card-border);
+        }
+        .tab-btn {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            color: var(--text-muted); padding: 10px 20px; border-radius: 8px;
+            font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .tab-btn:hover { color: var(--text-light); border-color: var(--neon-blue); }
+        .tab-btn.active { background: var(--neon-blue); color: #000; border-color: var(--neon-blue); box-shadow: 0 0 15px rgba(0, 240, 255, 0.4); }
+
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .main-layout { display: flex; flex-direction: column; gap: 15px; }
+        .grid-2col { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        @media (min-width: 1024px) { .grid-2col { grid-template-columns: 2fr 1fr; } }
+
+        .panel-card {
+            background: var(--card-bg); border-radius: 12px; padding: 18px;
+            border: 1px solid var(--card-border); box-shadow: var(--shadow-glow);
+            position: relative; overflow: hidden; margin-bottom: 15px;
+        }
+        .panel-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, var(--neon-orange), var(--neon-blue)); opacity: 0.5;
+        }
+        .panel-card h2 {
+            margin-top: 0; font-size: 1rem; border-left: 3px solid var(--neon-orange);
+            padding-left: 10px; margin-bottom: 14px; text-transform: uppercase;
+            letter-spacing: 0.5px; color: var(--text-light); font-weight: 700;
+        }
+
+        .flex-row { display: flex; flex-direction: column; gap: 8px; }
+        @media (min-width: 480px) { .flex-row { flex-direction: row; align-items: center; } }
+        .flex-wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+        input[type="date"], input[type="text"], input[type="number"], input[type="url"], input[type="time"], textarea, select {
+            background: #090b12; border: 1px solid var(--card-border); color: #fff;
+            padding: 10px 14px; border-radius: 8px; font-family: inherit;
+            font-size: 0.9rem; width: 100%; box-sizing: border-box;
+            transition: border-color 0.2s ease;
+        }
+        input:focus, textarea:focus, select:focus { border-color: var(--neon-blue); outline: none; }
+        input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 0.6; }
+
+        .btn {
+            padding: 10px 18px; border: none; border-radius: 8px;
+            font-weight: 600; cursor: pointer; transition: all 0.2s ease;
+            font-family: inherit; font-size: 0.85rem;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            min-height: 38px; white-space: nowrap;
+        }
+        .btn-block { width: 100%; }
+        .btn-primary { background: linear-gradient(135deg, var(--neon-orange), #e06a00); color: white; }
+        .btn-primary:hover { transform: translateY(-1px); }
+        .btn-success { background: linear-gradient(135deg, var(--neon-green), #2ee610); color: #000; }
+        .btn-success:hover { transform: translateY(-1px); }
+        .btn-danger { background: linear-gradient(135deg, var(--neon-red), #bd2c38); color: white; }
+        .btn-danger:hover { transform: translateY(-1px); }
+        .btn-info { background: linear-gradient(135deg, var(--neon-blue), #00a8b3); color: #000; }
+        .btn-info:hover { transform: translateY(-1px); }
+        .btn-outline { background: transparent; border: 2px solid var(--card-border); color: var(--text-light); }
+        .btn-outline:hover { border-color: var(--neon-blue); }
+
+        .sorteos-container {
+            display: flex; flex-direction: column; gap: 10px;
+            max-height: 55vh; overflow-y: auto; padding-right: 3px;
+        }
+        .sorteos-container::-webkit-scrollbar { width: 3px; }
+        .sorteos-container::-webkit-scrollbar-track { background: var(--bg-dark); border-radius: 10px; }
+        .sorteos-container::-webkit-scrollbar-thumb { background: var(--neon-blue); border-radius: 10px; }
+
+        .sorteo-item {
+            display: flex; flex-direction: column; gap: 8px;
+            background: linear-gradient(135deg, #171c2e, #1a2035);
+            padding: 12px 16px; border-radius: 10px;
+            border-left: 3px solid var(--neon-blue);
+            transition: border-color 0.2s ease;
+        }
+        .sorteo-item:hover { border-left-color: var(--neon-orange); }
+        @media (min-width: 500px) {
+            .sorteo-item { flex-direction: row; align-items: center; justify-content: space-between; }
+        }
+        .sorteo-time { font-weight: 700; font-size: 0.95rem; color: #cbd5e0; min-width: 70px; }
+
+        .balls-group { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+        .ball-inp {
+            width: 42px; height: 42px; border-radius: 50% !important;
+            border: 2px solid #2d3554 !important; text-align: center;
+            font-size: 1.1rem; font-weight: 800; color: var(--neon-blue);
+            background: #0a0c14; padding: 0 !important;
+            transition: border-color 0.2s ease;
+        }
+        .ball-inp:focus { border-color: var(--neon-orange) !important; }
+
+        .ad-item {
+            background: linear-gradient(135deg, #171c2e, #1a2035);
+            padding: 14px; border-radius: 10px; margin-bottom: 10px;
+            border: 1px solid var(--card-border);
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .ad-item:hover { border-color: var(--neon-blue); }
+        .ad-row-main { display: flex; gap: 12px; align-items: flex-start; }
+
+        .preview-box {
+            width: 100px; height: 100px; border-radius: 10px; background: #090b12;
+            border: 1px solid var(--card-border);
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; flex-shrink: 0; position: relative;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s, border-color 0.25s, z-index 0s;
+            z-index: 1; cursor: zoom-in;
+        }
+        .preview-box:hover {
+            transform: scale(2.5); z-index: 100; border-color: var(--neon-blue);
+            box-shadow: 0 12px 40px rgba(0,240,255,0.4), 0 0 0 3px rgba(0,240,255,0.2);
+        }
+        .preview-box img, .preview-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .preview-box .no-img { font-size: 0.6rem; color: var(--text-muted); text-align: center; padding: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; }
+
+        .ad-fields { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        .form-group { margin-bottom: 0; }
+        .form-group label { font-size: 0.7rem; color: var(--text-muted); display: block; margin-bottom: 2px; font-weight: 500; }
+
+        .logo-upload-box {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            width: 60px; height: 60px; background: #090b12; border: 2px dashed var(--card-border);
+            border-radius: 8px; cursor: pointer; transition: 0.2s; position: relative; overflow: hidden; flex-shrink: 0;
+        }
+        .logo-upload-box:hover { border-color: var(--neon-blue); }
+        .logo-upload-box input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .logo-upload-box i { color: var(--text-muted); font-size: 18px; }
+        .logo-upload-box img { width: 100%; height: 100%; object-fit: contain; background: #000; }
+
+        .logo-item { display: flex; gap: 12px; align-items: center; background: #171c2e; padding: 12px; border-radius: 8px; border: 1px solid var(--card-border); margin-bottom: 8px; }
+        .logo-item.alias { border-color: var(--dorado); }
+        .logo-item-info { flex: 1; overflow: hidden; }
+        .logo-item-info .nombre { font-weight: 700; color: var(--text-light); font-size: 0.9rem; display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+        .alias-badge { font-size: 9px; background: var(--dorado); color: #000; padding: 2px 6px; border-radius: 4px; font-weight: 800; }
+        .logo-item-info input, .logo-item-info select { padding: 6px 10px; font-size: 0.75rem; background: #090b12; margin-bottom: 4px; }
+
+        .switch-container { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .switch { position: relative; display: inline-block; width: 38px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #2d3554; transition: .2s; border-radius: 20px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 14px; width: 14px;
+            left: 3px; bottom: 3px; background-color: white; transition: .2s; border-radius: 50%;
+        }
+        input:checked + .slider { background: linear-gradient(135deg, var(--neon-green), #2ee610); }
+        input:checked + .slider:before { transform: translateX(18px); }
+
+        .preview-horizontal { width: 100%; }
+        .monitor-header-flex { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+        .iframe-container {
+            width: 100%; height: 180px; background: #000;
+            border-radius: 10px; overflow: hidden;
+            border: 2px solid var(--card-border); position: relative;
+        }
+        @media (min-width: 580px) { .iframe-container { height: 200px; } }
+        @media (min-width: 900px) { .iframe-container { height: 220px; } }
+        @media (min-width: 1400px) { .iframe-container { height: 250px; } }
+        .iframe-container iframe, .iframe-container video { width: 100%; height: 100%; border: none; display: none; }
+        .iframe-container .active-player { display: block; }
+
+        .preview-badge {
+            position: absolute; top: 8px; left: 8px;
+            background: rgba(0,0,0,0.85); padding: 4px 12px; border-radius: 6px;
+            font-size: 0.65rem; font-weight: 600; color: var(--neon-blue);
+            border: 1px solid var(--neon-blue);
+            pointer-events: none; z-index: 10; letter-spacing: 0.5px;
+        }
+
+        .save-feedback {
+            position: fixed; bottom: 20px; right: 20px;
+            background: linear-gradient(135deg, var(--neon-green), #2ee610);
+            color: #000; padding: 10px 20px; border-radius: 10px;
+            font-weight: 700; opacity: 0;
+            transform: translateY(20px) scale(0.95);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 999; font-size: 0.85rem;
+        }
+        .save-feedback.show { opacity: 1; transform: translateY(0) scale(1); }
+
+        .status-badge {
+            display: inline-block; padding: 3px 10px; border-radius: 16px;
+            font-size: 0.6rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .status-active { background: rgba(57, 255, 20, 0.2); color: var(--neon-green); border: 1px solid rgba(57, 255, 20, 0.3); }
+        .status-inactive { background: rgba(230, 57, 70, 0.2); color: var(--neon-red); border: 1px solid rgba(230, 57, 70, 0.3); }
+
+        .navidad-preview {
+            display: flex; align-items: center; gap: 14px; margin-top: 12px;
+            padding: 12px; border-radius: 10px;
+            background: #090b12; border: 1px solid var(--card-border);
+        }
+        .navidad-preview img { height: 60px; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,240,255,0.3)); }
+        .navidad-preview .preview-info { flex: 1; }
+        .navidad-preview .preview-info .nombre { font-weight: 700; color: var(--text-light); font-size: 0.85rem; }
+        .navidad-preview .preview-info .desc { color: var(--text-muted); font-size: 0.7rem; margin-top: 2px; }
+
+        .cliente-wrapper { margin-bottom: 15px; border: 1px solid var(--card-border); border-radius: 10px; overflow: hidden; }
+        .cliente-btn {
+            width: 100%; display: flex; justify-content: space-between; align-items: center;
+            background: #171c2e; border: none; padding: 15px 20px; cursor: pointer; color: white; text-align: left; transition: 0.2s;
+        }
+        .cliente-btn:hover { background: #1a2035; }
+        .cliente-nombre { font-size: 1.1rem; font-weight: 800; color: var(--neon-blue); }
+        .cliente-telefono { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+        .cliente-badge { background: rgba(0, 240, 255, 0.15); color: var(--neon-blue); padding: 6px 14px; border-radius: 20px; font-weight: 800; font-size: 0.8rem; border: 1px solid rgba(0, 240, 255, 0.3); }
+
+        .tickets-panel { display: none; padding: 15px; background: #0d101a; }
+        .tickets-panel.active { display: block; }
+
+        .tabla-interna { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
+        .tabla-interna th { background: #171c2e; padding: 10px; color: var(--text-muted); font-weight: 600; border-bottom: 1px solid var(--card-border); }
+        .tabla-interna td { padding: 10px; border-bottom: 1px solid #1a2035; }
+        .monto-tag { color: var(--neon-green); font-weight: 800; }
+        .fecha-reg-tag { font-size: 0.75rem; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <header>
+        <h1>👑 Súper Admin | Bancas Kiko</h1>
+        <p>Control centralizado de Pizarra, Web y Logos</p>
+    </header>
+
+    <div class="tabs-menu">
+        <button class="tab-btn active" onclick="switchTab('pizarra', this)"><i class="fas fa-tv"></i> Pizarra / Sorteos</button>
+        <button class="tab-btn" onclick="switchTab('anuncios', this)"><i class="fas fa-bullhorn"></i> Anuncios</button>
+        <button class="tab-btn" onclick="switchTab('web', this)"><i class="fas fa-globe"></i> Web Kiko</button>
+        <button class="tab-btn" onclick="switchTab('logos', this)"><i class="fas fa-image"></i> Logos Loterías</button>
+        <button class="tab-btn" onclick="switchTab('promo', this)"><i class="fas fa-gift"></i> Promo Navidad</button>
+    </div>
+
+    <div id="tab-pizarra" class="tab-content active">
+        <div class="main-layout">
+            <div class="panel-card preview-horizontal">
+                <div class="monitor-header-flex">
+                    <h2 style="margin: 0; font-size: 0.95rem;">📺 Monitor en Tiempo Real</h2>
+                    <div class="flex-wrap">
+                        <button class="btn btn-outline" style="min-height:30px; padding: 4px 14px; font-size:0.75rem;" onclick="recargarMonitor()">🔄 Recargar</button>
+                    </div>
+                </div>
+                <div class="iframe-container">
+                    <div class="preview-badge">📡 VISTA PREVIA</div>
+                    <iframe src="index.html" id="monitorFrame" class="active-player"></iframe>
+                    <video id="monitorVideo" controls autoplay muted preload="auto"></video>
+                </div>
+            </div>
+
+            <div class="grid-2col">
+                <div style="display: flex; flex-direction: column; gap: 15px;">
+                    <div class="panel-card">
+                        <h2>⚙️ Configuración General</h2>
+                        <div class="flex-row" style="margin-bottom: 10px;">
+                            <label style="font-size:0.8rem; color:var(--text-muted); min-width:100px; font-weight:500;">Rotación (seg):</label>
+                            <input type="number" id="globalTimeInp" placeholder="15" min="5" style="max-width: 100px;">
+                            <button class="btn btn-primary" onclick="guardarTiempoGlobal()" style="padding: 8px 16px; font-size:0.8rem;">Actualizar</button>
+                        </div>
+                        <div class="flex-row">
+                            <label style="font-size:0.8rem; color:var(--text-muted); min-width:100px; font-weight:500;">Cintillo:</label>
+                            <input type="text" id="marqueeInp" placeholder="Escribe avisos aquí...">
+                            <button class="btn btn-success" onclick="guardarCintillo()" style="padding: 8px 16px; font-size:0.8rem;">Actualizar</button>
+                        </div>
+                    </div>
+
+                    <div class="panel-card" style="border: 1px solid rgba(230, 57, 70, 0.2);">
+                        <h2>📡 Transmisión en Vivo</h2>
+                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                            <input type="url" id="streamingUrlInp" placeholder="https://www.youtube.com/watch?v=... o enlace directo">
+                            <div class="flex-row" style="justify-content: flex-end; gap: 8px;">
+                                <button class="btn btn-danger" id="btnStopLive" onclick="detenerTransmision()" style="display:none; padding: 8px 16px; font-size:0.8rem;">■ Detener</button>
+                                <button class="btn btn-primary" id="btnStartLive" onclick="iniciarTransmision()" style="padding: 8px 16px; font-size:0.8rem;">▶ Lanzar En Vivo</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-card" style="border: 1px solid rgba(230, 57, 70, 0.5);">
+                        <h2>🚨 Modo Emergencia (Apagón)</h2>
+                        <p style="color:var(--text-muted); font-size:0.78rem; margin-bottom:12px; line-height:1.5;">
+                            Activa la pantalla de emergencia. Firebase decide qué pizarra se muestra en los televisores.
+                        </p>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom: 12px;">
+                            <label class="switch-container">
+                                <div class="switch">
+                                    <input type="checkbox" id="emergenciaSwitch" onchange="toggleEmergencia()">
+                                    <span class="slider"></span>
+                                </div>
+                                <span style="font-size: 0.85rem; color: var(--text-light); font-weight: 600;" id="emergenciaTexto">Modo Emergencia Desactivado</span>
+                            </label>
+                            <span class="status-badge status-inactive" id="emergenciaStatus">Inactivo</span>
+                        </div>
+                        <div class="flex-wrap" style="gap: 8px;">
+                            <button class="btn btn-info" onclick="abrirEmergencia()" style="padding: 8px 14px; font-size: 0.8rem;">🖥️ Abrir Pizarra Emergencia</button>
+                            <button class="btn btn-outline" onclick="abrirEmergenciaNuevaPestana()" style="padding: 8px 14px; font-size: 0.8rem;">🪟 Abrir en Nueva Pestaña</button>
+                        </div>
+                    </div>
+
+                    <div class="panel-card">
+                        <h2>🎯 Resultados Anguilla</h2>
+                        <div class="flex-row" style="margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                            <input type="date" id="targetDate" onchange="fetchSorteos()" style="max-width: 160px;">
+                            <button class="btn btn-outline" onclick="cambiarDia(-1)" style="padding: 8px 12px; font-size: 0.75rem;">◀ Ayer</button>
+                            <button class="btn btn-outline" onclick="cambiarDia(0)" style="padding: 8px 12px; font-size: 0.75rem;">Hoy</button>
+                        </div>
+                        <div class="sorteos-container" id="listado"></div>
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 15px;">
+                    <div class="panel-card">
+                        <h2>📊 Estadísticas en Pizarra</h2>
+                        <p style="color: var(--text-muted); font-size: 0.8rem; line-height: 1.5; margin-bottom: 10px;">Los números calientes y fríos se muestran automáticamente en la pizarra.</p>
+                        <button class="btn btn-info" onclick="forzarActualizarEstadisticas()" style="background: #1e2538; color: #fff; border: 1px solid var(--card-border); padding: 8px 16px; font-size:0.8rem;">🔄 Actualizar Stats</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-anuncios" class="tab-content">
+        <div class="panel-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 6px;">
+                <h2 style="margin: 0; font-size: 0.95rem;">📢 Lista de Anuncios</h2>
+                <button class="btn btn-primary" style="padding: 6px 14px; font-size: 0.75rem;" onclick="agregarNuevoAnuncioVacio()">+ Añadir Anuncio</button>
+            </div>
+            <div id="contenedorAnuncios" style="padding-right: 3px;"></div>
+            <button class="btn btn-success btn-block" style="margin-top: 12px; padding: 10px; font-size:0.9rem;" onclick="guardarTodosLosAnuncios()">💾 Guardar Todos los Anuncios</button>
+        </div>
+    </div>
+
+    <div id="tab-web" class="tab-content">
+        <div class="grid-2col">
+            <div class="panel-card">
+                <h2>🎄 Modo Navidad (Apariencia Web)</h2>
+                <p style="color: var(--text-muted); font-size: 0.78rem; margin-bottom: 12px; line-height: 1.5;">
+                    Activa el logo navideño y la animación de nieve en la web pública.
+                </p>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom: 15px;">
+                    <label class="switch-container">
+                        <div class="switch">
+                            <input type="checkbox" id="navidadSwitch" onchange="toggleNavidad()">
+                            <span class="slider"></span>
+                        </div>
+                        <span style="font-size: 0.85rem; color: var(--text-light); font-weight: 600;">Navidad Activada</span>
+                    </label>
+                    <span class="status-badge status-inactive" id="navidadStatus">Inactivo</span>
+                </div>
+                <div class="navidad-preview">
+                    <img src="nuevologo.png" id="navidadPreviewImg" alt="Preview Logo">
+                    <div class="preview-info">
+                        <div class="nombre" id="navidadPreviewName">Logo Normal</div>
+                        <div class="desc" id="navidadPreviewDesc">nuevologo.png · sin nieve</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-card">
+                <h2>🎁 Botón Promoción Navidad y Reglas</h2>
+                <p style="color: var(--text-muted); font-size: 0.78rem; margin-bottom: 12px; line-height: 1.5;">
+                    Configura el botón, las fechas y el monto mínimo para que un ticket sea válido.
+                </p>
+                <div class="switch-container" style="margin-bottom: 15px;">
+                    <div class="switch">
+                        <input type="checkbox" id="togglePromo" onchange="cambiarEstadoPromo(this)">
+                        <span class="slider"></span>
+                    </div>
+                    <span class="switch-label" id="textoEstadoPromo" style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Cargando...</span>
+                </div>
+
+                <h2 style="margin-top: 20px;">📅 Fechas de la Promoción</h2>
+                <div class="flex-row" style="margin-bottom: 10px;">
+                    <label style="font-size:0.8rem; color:var(--text-muted); width: 100px;">Inicio:</label>
+                    <input type="date" id="fechaInicio">
+                </div>
+                <div class="flex-row" style="margin-bottom: 15px;">
+                    <label style="font-size:0.8rem; color:var(--text-muted); width: 100px;">Fin:</label>
+                    <input type="date" id="fechaFin">
+                </div>
+
+                <h2 style="margin-top: 20px;">💰 Monto Mínimo por Ticket</h2>
+                <p style="color: var(--text-muted); font-size: 0.7rem; margin-bottom: 8px;">Ejemplo: si pones 50, los tickets de menos de RD$50 serán rechazados. (Si lo dejas vacío, mínimo RD$1).</p>
+                <div class="flex-row" style="margin-bottom: 15px;">
+                    <label style="font-size:0.8rem; color:var(--text-muted); width: 100px;">Mín. RD$:</label>
+                    <input type="number" id="montoMinimo" placeholder="Ej: 50" step="0.01" min="1">
+                </div>
+
+                <button class="btn btn-primary" onclick="guardarConfiguracionPromo()">💾 Guardar Configuración</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-logos" class="tab-content">
+        <div class="panel-card">
+            <h2>🖼️ Asignar Logos a las Loterías</h2>
+            <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 15px;">
+                Sube el logo desde tu PC a Cloudinary, o selecciona <b>"Usar logo de..."</b> si comparten el mismo logo.
+            </p>
+            <div id="listaLogos"></div>
+        </div>
+    </div>
+
+    <div id="tab-promo" class="tab-content">
+        <div class="panel-card">
+            <h2>📝 Registrar Ticket Manualmente</h2>
+            <p style="color:var(--text-muted); font-size:0.8rem; margin-bottom:15px;">Usa esto si el cliente fue a la agencia y el sistema no pudo leer su ticket.</p>
+            <div class="grid-2col" style="gap:10px;">
+                <input type="text" id="manNombre" placeholder="Nombre del Cliente">
+                <input type="text" id="manTelefono" placeholder="Teléfono (809) 000-0000" maxlength="14" oninput="formatearTelefonoAdmin(this)">
+                <input type="text" id="manTicket" placeholder="Número de Ticket (8 dígitos)">
+                <select id="manBanca">
+                    <option value="Kiko I">Kiko I</option>
+                    <option value="Kiko II">Kiko II</option>
+                </select>
+                <input type="date" id="manFecha">
+                <input type="number" id="manMonto" placeholder="Monto RD$ (Ej. 150.00)" step="0.01">
+            </div>
+            <button class="btn btn-primary btn-block" style="margin-top: 10px;" onclick="guardarTicketManual()">💾 Guardar Ticket Manual</button>
+        </div>
+
+        <div class="panel-card">
+            <h2>👥 Clientes Participantes</h2>
+            <p style="color:var(--text-muted); font-size:0.8rem; margin-bottom:15px;">Haz clic en un cliente para desplegar la tabla de sus tickets.</p>
+            <div id="listaClientes"></div>
+        </div>
+    </div>
+</div>
+
+<div id="saveFeedback" class="save-feedback">✓ Guardado exitosamente</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+<script>
+    const firebaseConfig = { databaseURL: "https://pizarra-loteria-36ba5-default-rtdb.firebaseio.com/" };
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    const CLOUD_NAME = "fvgu3y66";
+    const UPLOAD_PRESET = "wjs_preset";
+
+    let listenerAnguillaActual = null;
+    let LOGOS_ACTUALES = {};
+    let LOTERIAS_UNICAS = new Set();
+    let clientesGlobales = [];
+
+    let promoSwitchBloqueado = false;
+    let promoUltimoClick = 0;
+
+    window.onload = () => {
+        document.getElementById('targetDate').value = hoyISO();
+        fetchSorteos();
+        escucharCintillo();
+        escucharAnuncios();
+        escucharEstadoTransmision();
+        fetchConfiguracionGlobal();
+        escucharWebKiko();
+        escucharLogos();
+        escucharPromocion();
+        escucharEmergencia();
+    };
+
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + tabId).classList.add('active');
+        if(btn) btn.classList.add('active');
+    }
+
+    function hoyISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function mostrarFeedback(mensaje = '✓ Guardado exitosamente') {
+        const fb = document.getElementById('saveFeedback');
+        fb.textContent = mensaje;
+        fb.classList.add('show');
+        clearTimeout(fb._timeout);
+        fb._timeout = setTimeout(() => fb.classList.remove('show'), 2500);
+    }
+
+    function formatearTelefonoAdmin(input) {
+        let val = input.value.replace(/\D/g, '');
+        if (val.length > 0) val = '(' + val;
+        if (val.length > 4) val = val.slice(0, 4) + ') ' + val.slice(4);
+        if (val.length > 9) val = val.slice(0, 9) + '-' + val.slice(9);
+        if (val.length > 14) val = val.slice(0, 14);
+        input.value = val;
+    }
+
+    function cambiarDia(offset) {
+        const input = document.getElementById('targetDate');
+        if (!input.value) input.value = hoyISO();
+        const d = new Date(input.value + 'T12:00:00');
+        d.setDate(d.getDate() + offset);
+        input.value = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        fetchSorteos();
+    }
+
+    function normalizarHora(h) {
+        if (!h) return '';
+        h = String(h).trim().toUpperCase();
+        const m = h.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+        if (!m) return h;
+        return `${m[1].padStart(2,'0')}:${m[2]}${m[3]}`;
+    }
+
+    function fechaISOaFormatoDB(fechaISO) {
+        const meses = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+        const [y, m, d] = fechaISO.split('-');
+        return `${d} ${meses[parseInt(m, 10) - 1]}, ${y}`;
+    }
+
+    function fetchSorteos() {
+        const fecha = document.getElementById('targetDate').value;
+        if (!fecha) return;
+
+        const listado = document.getElementById('listado');
+        listado.innerHTML = "<p style='color:#a0aec0; font-size:0.9rem; padding:10px;'>⏳ Cargando Anguillas...</p>";
+
+        if (listenerAnguillaActual) {
+            listenerAnguillaActual.ref.off('value', listenerAnguillaActual.cb);
+            listenerAnguillaActual = null;
+        }
+
+        const ref = database.ref('sorteos_enloteria/resultados');
+        const cb = (snapshot) => {
+            const focused = document.activeElement;
+            if (focused && focused.classList && focused.classList.contains('ball-inp')) return;
+
+            const data = snapshot.val();
+            listado.innerHTML = "";
+
+            if (!data) {
+                listado.innerHTML = "<p style='color:#718096; font-size:0.9rem; padding:10px;'>📭 No hay resultados en la base.</p>";
+                return;
+            }
+
+            const fechaDB = fechaISOaFormatoDB(fecha);
+
+            const anguillas = [];
+            Object.keys(data).forEach(key => {
+                const item = data[key];
+                if (!item || typeof item !== 'object') return;
+                const esExtranjera = String(item.categoria || '').toLowerCase() === 'extranjera';
+                const esAnguilla = String(item.nombre || '').toLowerCase().includes('anguilla');
+                if (!esExtranjera || !esAnguilla) return;
+                if (String(item.fecha || '').trim() !== fechaDB) return;
+                anguillas.push({ key, ...item });
+            });
+
+            if (anguillas.length === 0) {
+                listado.innerHTML = "<p style='color:#718096; font-size:0.9rem; padding:10px;'>📭 No hay Anguillas para esta fecha.</p>";
+                return;
+            }
+
+            anguillas.sort((a, b) => {
+                const ma = a.hora || '', mb = b.hora || '';
+                const pa = ma.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+                const pb = mb.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+                if (!pa || !pb) return 0;
+                const va = parseInt(pa[1]) % 12 + (pa[3].toUpperCase() === 'PM' ? 12 : 0);
+                const vb = parseInt(pb[1]) % 12 + (pb[3].toUpperCase() === 'PM' ? 12 : 0);
+                return va - vb;
+            });
+
+            anguillas.forEach((item) => {
+                const el = document.createElement('div');
+                el.className = 'sorteo-item';
+                const nums = item.numeros || {};
+                const n0 = nums[0] ?? '', n1 = nums[1] ?? '', n2 = nums[2] ?? '';
+                el.innerHTML = `
+                    <div class="sorteo-time">⏰ ${item.hora || '--:--'}</div>
+                    <div class="balls-group">
+                        <input type="text" class="ball-inp" maxlength="2" value="${n0}" data-key="${item.key}" data-pos="0">
+                        <input type="text" class="ball-inp" maxlength="2" value="${n1}" data-key="${item.key}" data-pos="1">
+                        <input type="text" class="ball-inp" maxlength="2" value="${n2}" data-key="${item.key}" data-pos="2">
+                    </div>
+                    <button class="btn btn-success" onclick="guardarNumerosSorteo('${item.key}')" style="padding: 8px 16px; font-size:0.8rem;">💾 Guardar</button>
+                `;
+                listado.appendChild(el);
+            });
+
+            listado.querySelectorAll('.ball-inp').forEach(inp => {
+                inp.addEventListener('input', (e) => {
+                    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 2);
+                });
+            });
+        };
+
+        listenerAnguillaActual = { ref, cb };
+        ref.on('value', cb);
+    }
+
+    function guardarNumerosSorteo(key) {
+        const inputs = document.querySelectorAll(`.ball-inp[data-key="${key}"]`);
+        const numeros = {};
+        inputs.forEach(inp => {
+            numeros[inp.dataset.pos] = inp.value.trim();
+        });
+        database.ref(`sorteos_enloteria/resultados/${key}/numeros`).set(numeros)
+            .then(() => mostrarFeedback('✓ Números guardados'))
+            .catch(err => mostrarFeedback('❌ Error: ' + err.message));
+    }
+
+    function escucharCintillo() {
+        database.ref('ticker').on('value', snap => {
+            document.getElementById('marqueeInp').value = snap.val() || '';
+        });
+    }
+    function guardarCintillo() {
+        const txt = document.getElementById('marqueeInp').value.trim();
+        database.ref('ticker').set(txt).then(() => mostrarFeedback('✓ Cintillo actualizado'));
+    }
+
+    function fetchConfiguracionGlobal() {
+        database.ref('configuracion/tiempoPantalla').on('value', snap => {
+            if (snap.val()) document.getElementById('globalTimeInp').value = snap.val();
+        });
+    }
+    function guardarTiempoGlobal() {
+        const val = parseInt(document.getElementById('globalTimeInp').value);
+        if (!val || val < 5) return mostrarFeedback('❌ Mínimo 5 segundos');
+        database.ref('configuracion/tiempoPantalla').set(val).then(() => mostrarFeedback('✓ Tiempo actualizado'));
+    }
+
+    function escucharEstadoTransmision() {
+        database.ref('transmisionVivo').on('value', snap => {
+            const live = snap.val();
+            const activo = live && live.activo === true;
+            document.getElementById('btnStartLive').style.display = activo ? 'none' : 'inline-flex';
+            document.getElementById('btnStopLive').style.display = activo ? 'inline-flex' : 'none';
+            if (live && live.url) document.getElementById('streamingUrlInp').value = live.url;
+        });
+    }
+    function iniciarTransmision() {
+        const url = document.getElementById('streamingUrlInp').value.trim();
+        if (!url) return mostrarFeedback('❌ Ingresa una URL válida');
+        database.ref('transmisionVivo').set({ activo: true, url }).then(() => mostrarFeedback('▶ En vivo iniciado'));
+    }
+    function detenerTransmision() {
+        database.ref('transmisionVivo').set({ activo: false, url: '' }).then(() => mostrarFeedback('■ En vivo detenido'));
+    }
+
+    function escucharEmergencia() {
+        database.ref('web_kiko/modo_emergencia').on('value', snap => {
+            const activo = snap.val() === true;
+            document.getElementById('emergenciaSwitch').checked = activo;
+            const txt = document.getElementById('emergenciaTexto');
+            const st = document.getElementById('emergenciaStatus');
+            if (activo) {
+                txt.textContent = '🚨 Modo Emergencia ACTIVADO';
+                txt.style.color = 'var(--neon-red)';
+                st.textContent = 'Activo';
+                st.className = 'status-badge status-active';
+            } else {
+                txt.textContent = 'Modo Emergencia Desactivado';
+                txt.style.color = 'var(--text-light)';
+                st.textContent = 'Inactivo';
+                st.className = 'status-badge status-inactive';
+            }
+        });
+    }
+
+    function toggleEmergencia() {
+        const activo = document.getElementById('emergenciaSwitch').checked;
+        database.ref('web_kiko/modo_emergencia').set(activo).then(() => {
+            mostrarFeedback(activo ? '🚨 Modo Emergencia ACTIVADO' : '✓ Modo Emergencia desactivado');
+            const frame = document.getElementById('monitorFrame');
+            if (frame) {
+                const url = activo ? 'emergencia.html' : 'index.html';
+                frame.src = url + '?ts=' + Date.now();
+            }
+        });
+    }
+
+    function abrirEmergencia() {
+        const frame = document.getElementById('monitorFrame');
+        if (frame) {
+            frame.src = 'emergencia.html?ts=' + Date.now();
+            mostrarFeedback('🖥️ Monitor cambiado a Emergencia');
+        }
+    }
+
+    function abrirEmergenciaNuevaPestana() {
+        window.open('emergencia.html?ts=' + Date.now(), '_blank');
+    }
+
+    function recargarMonitor() {
+        const frame = document.getElementById('monitorFrame');
+        if (frame) {
+            const base = frame.src.includes('emergencia') ? 'emergencia.html' : 'index.html';
+            frame.src = base + '?ts=' + Date.now();
+        }
+        mostrarFeedback('🔄 Monitor recargado');
+    }
+
+    function escucharAnuncios() {
+        database.ref('anunciosList').on('value', snap => {
+            const cont = document.getElementById('contenedorAnuncios');
+            cont.innerHTML = '';
+            if (!snap.exists()) {
+                cont.innerHTML = "<p style='color:#718096; font-size:0.85rem; padding:15px;'>No hay anuncios. Agrega el primero.</p>";
+                return;
+            }
+            snap.forEach(child => {
+                const key = child.key;
+                const ad = child.val() || {};
+                renderAnuncioItem(cont, key, ad);
+            });
+        });
+    }
+
+    function renderAnuncioItem(cont, key, ad) {
+        const item = document.createElement('div');
+        item.className = 'ad-item';
+        const url = ad.url || '';
+        const activo = ad.activo !== false;
+        const tiempo = ad.tiempo || 15;
+        const esVideo = /\.(mp4|webm|ogg|mov)/i.test(url) || url.includes('youtube.com') || url.includes('youtu.be');
+        const previewHtml = !url
+            ? `<div class="no-img"><i class="fas fa-image" style="font-size:18px; margin-bottom:4px;"></i>Sin URL</div>`
+            : (esVideo
+                ? `<video src="${url}" muted autoplay loop playsinline></video>`
+                : `<img src="${url}" alt="Preview">`);
+
+        item.innerHTML = `
+            <div class="ad-row-main">
+                <div class="preview-box">${previewHtml}</div>
+                <div class="ad-fields">
+                    <div class="form-group">
+                        <label>URL de Imagen / Video / YouTube</label>
+                        <input type="url" class="ad-url" value="${url}" placeholder="https://...">
+                    </div>
+                    <div class="flex-wrap">
+                        <div class="form-group" style="flex:1; min-width:100px;">
+                            <label>Duración (seg)</label>
+                            <input type="number" class="ad-tiempo" value="${tiempo}" min="3" max="120" style="padding:6px 10px; font-size:0.8rem;">
+                        </div>
+                        <label class="switch-container" style="margin-top:16px;">
+                            <div class="switch">
+                                <input type="checkbox" class="ad-activo" ${activo ? 'checked' : ''}>
+                                <span class="slider"></span>
+                            </div>
+                            <span style="font-size:0.75rem;">Activo</span>
+                        </label>
+                        <button class="btn btn-danger" onclick="eliminarAnuncio('${key}')" style="padding:6px 10px; font-size:0.75rem; margin-top:16px;">🗑️</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        item.dataset.key = key;
+        cont.appendChild(item);
+    }
+
+    function agregarNuevoAnuncioVacio() {
+        const newKey = 'ad_' + Date.now();
+        database.ref(`anunciosList/${newKey}`).set({
+            url: '',
+            tiempo: 15,
+            activo: true
+        }).then(() => mostrarFeedback('✓ Anuncio añadido'));
+    }
+
+    function eliminarAnuncio(key) {
+        if (!confirm('¿Eliminar este anuncio?')) return;
+        database.ref(`anunciosList/${key}`).remove().then(() => mostrarFeedback('✓ Anuncio eliminado'));
+    }
+
+    function guardarTodosLosAnuncios() {
+        const items = document.querySelectorAll('.ad-item');
+        const updates = {};
+        items.forEach(item => {
+            const key = item.dataset.key;
+            if (!key) return;
+            const url = item.querySelector('.ad-url').value.trim();
+            const tiempo = parseInt(item.querySelector('.ad-tiempo').value) || 15;
+            const activo = item.querySelector('.ad-activo').checked;
+            updates[key] = { url, tiempo, activo };
+        });
+        database.ref('anunciosList').update(updates).then(() => mostrarFeedback('✓ Anuncios guardados'));
+    }
+
+    function escucharWebKiko() {
+        database.ref('web_kiko/modo_navidad').on('value', snap => {
+            const activo = snap.val() === true;
+            document.getElementById('navidadSwitch').checked = activo;
+            const st = document.getElementById('navidadStatus');
+            const img = document.getElementById('navidadPreviewImg');
+            const name = document.getElementById('navidadPreviewName');
+            const desc = document.getElementById('navidadPreviewDesc');
+            if (activo) {
+                st.textContent = 'Activo';
+                st.className = 'status-badge status-active';
+                img.src = 'nuevologo2.png';
+                name.textContent = 'Logo Navideño';
+                desc.textContent = 'nuevologo2.png · con nieve';
+            } else {
+                st.textContent = 'Inactivo';
+                st.className = 'status-badge status-inactive';
+                img.src = 'nuevologo.png';
+                name.textContent = 'Logo Normal';
+                desc.textContent = 'nuevologo.png · sin nieve';
+            }
+        });
+    }
+
+    function toggleNavidad() {
+        const activo = document.getElementById('navidadSwitch').checked;
+        database.ref('web_kiko/modo_navidad').set(activo).then(() => mostrarFeedback(activo ? '🎄 Navidad activada' : '✓ Navidad desactivada'));
+    }
+
+    function escucharPromocion() {
+        database.ref('promocion_navidad').on('value', snap => {
+            const data = snap.val() || {};
+            const activo = data.activo === true;
+            const txt = document.getElementById('textoEstadoPromo');
+            txt.textContent = activo ? '✅ Promoción ACTIVA' : '❌ Promoción inactiva';
+            txt.style.color = activo ? 'var(--neon-green)' : 'var(--text-muted)';
+
+            const ahora = Date.now();
+            if (!promoSwitchBloqueado && ahora - promoUltimoClick > 1500) {
+                document.getElementById('togglePromo').checked = activo;
+            }
+
+            if (data.fechaInicio) document.getElementById('fechaInicio').value = data.fechaInicio;
+            if (data.fechaFin) document.getElementById('fechaFin').value = data.fechaFin;
+            if (data.montoMinimo) document.getElementById('montoMinimo').value = data.montoMinimo;
+
+            if (data.tickets) {
+                clientesGlobales = Object.values(data.tickets);
+                renderClientes();
+            }
+        });
+    }
+
+    function cambiarEstadoPromo(checkbox) {
+        promoUltimoClick = Date.now();
+        promoSwitchBloqueado = true;
+        const activo = checkbox.checked;
+        database.ref('promocion_navidad/activo').set(activo).then(() => {
+            mostrarFeedback(activo ? '🎁 Promo activada' : '✓ Promo desactivada');
+            setTimeout(() => { promoSwitchBloqueado = false; }, 2000);
+        });
+    }
+
+    function guardarConfiguracionPromo() {
+        const fechaInicio = document.getElementById('fechaInicio').value;
+        const fechaFin = document.getElementById('fechaFin').value;
+        const montoMinimo = parseFloat(document.getElementById('montoMinimo').value) || 1;
+
+        const updates = { montoMinimo };
+        if (fechaInicio) updates.fechaInicio = fechaInicio;
+        if (fechaFin) updates.fechaFin = fechaFin;
+
+        database.ref('promocion_navidad').update(updates).then(() => mostrarFeedback('✓ Configuración guardada'));
+    }
+
+    function renderClientes() {
+        const cont = document.getElementById('listaClientes');
+        if (!clientesGlobales || clientesGlobales.length === 0) {
+            cont.innerHTML = "<p style='color:#718096; font-size:0.85rem; padding:15px;'>No hay clientes aún.</p>";
+            return;
+        }
+        cont.innerHTML = '';
+        clientesGlobales.forEach((cliente, idx) => {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'cliente-wrapper';
+            const tickets = cliente.tickets || [];
+            const total = tickets.reduce((sum, t) => sum + (parseFloat(t.monto) || 0), 0);
+            wrapper.innerHTML = `
+                <button class="cliente-btn" onclick="toggleCliente(${idx})">
+                    <div>
+                        <div class="cliente-nombre">${cliente.nombre || 'Sin nombre'}</div>
+                        <div class="cliente-telefono">${cliente.telefono || 'Sin teléfono'}</div>
+                    </div>
+                    <div class="cliente-badge">${tickets.length} tickets · RD$${total.toFixed(2)}</div>
+                </button>
+                <div class="tickets-panel" id="tickets-${idx}">
+                    <table class="tabla-interna">
+                        <thead>
+                            <tr>
+                                <th>Ticket #</th>
+                                <th>Banca</th>
+                                <th>Fecha</th>
+                                <th>Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tickets.map(t => `
+                                <tr>
+                                    <td>${t.numero || '----'}</td>
+                                    <td>${t.banca || '-'}</td>
+                                    <td><span class="fecha-reg-tag">${t.fecha || '-'}</span></td>
+                                    <td class="monto-tag">RD$${parseFloat(t.monto||0).toFixed(2)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            cont.appendChild(wrapper);
+        });
+    }
+
+    function toggleCliente(idx) {
+        const panel = document.getElementById(`tickets-${idx}`);
+        if (panel) panel.classList.toggle('active');
+    }
+
+    function guardarTicketManual() {
+        const nombre = document.getElementById('manNombre').value.trim();
+        const telefono = document.getElementById('manTelefono').value.trim();
+        const ticket = document.getElementById('manTicket').value.trim();
+        const banca = document.getElementById('manBanca').value;
+        const fecha = document.getElementById('manFecha').value;
+        const monto = parseFloat(document.getElementById('manMonto').value);
+
+        if (!nombre || !telefono || !ticket || !fecha || !monto) {
+            return mostrarFeedback('❌ Completa todos los campos');
+        }
+
+        database.ref('promocion_navidad/tickets').once('value').then(snap => {
+            const tickets = snap.val() || {};
+            let clienteEncontrado = null;
+            Object.keys(tickets).forEach(key => {
+                if (tickets[key].telefono === telefono) clienteEncontrado = key;
+            });
+            const newTicketId = 'tk_' + Date.now();
+            if (clienteEncontrado) {
+                const t = tickets[clienteEncontrado].tickets || [];
+                t.push({ numero: ticket, banca, fecha, monto, timestamp: Date.now() });
+                database.ref(`promocion_navidad/tickets/${clienteEncontrado}/tickets`).set(t);
+            } else {
+                const newCliente = {
+                    nombre, telefono,
+                    tickets: [{ numero: ticket, banca, fecha, monto, timestamp: Date.now() }]
+                };
+                database.ref(`promocion_navidad/tickets/${newTicketId}`).set(newCliente);
+            }
+            mostrarFeedback('✓ Ticket registrado');
+            document.getElementById('manNombre').value = '';
+            document.getElementById('manTelefono').value = '';
+            document.getElementById('manTicket').value = '';
+            document.getElementById('manMonto').value = '';
+        });
+    }
+
+    function escucharLogos() {
+        database.ref('web_kiko/logos').on('value', snap => {
+            LOGOS_ACTUALES = snap.val() || {};
+            renderLogos();
+        });
+    }
+
+    function renderLogos() {
+        const cont = document.getElementById('listaLogos');
+        cont.innerHTML = '';
+        const claves = Object.keys(LOGOS_ACTUALES).sort();
+        if (claves.length === 0) {
+            cont.innerHTML = "<p style='color:#718096; font-size:0.85rem; padding:15px;'>No hay logos configurados aún.</p>";
+            return;
+        }
+        claves.forEach(nombre => {
+            const valor = LOGOS_ACTUALES[nombre];
+            const esAlias = typeof valor === 'string' && valor.startsWith('@');
+            const item = document.createElement('div');
+            item.className = 'logo-item' + (esAlias ? ' alias' : '');
+            item.innerHTML = `
+                <div class="logo-upload-box" style="width:60px; height:60px;">
+                    ${esAlias
+                        ? `<i class="fas fa-link" style="color:var(--dorado);"></i>`
+                        : `<img src="${valor || ''}" onerror="this.style.display='none'">`
+                    }
+                </div>
+                <div class="logo-item-info">
+                    <div class="nombre">
+                        ${nombre}
+                        ${esAlias ? `<span class="alias-badge">ALIAS</span>` : ''}
+                    </div>
+                    <div style="font-size:0.7rem; color:var(--text-muted); word-break:break-all;">
+                        ${esAlias ? `Usa logo de: ${valor.slice(1)}` : (valor || 'Sin logo asignado')}
+                    </div>
+                </div>
+            `;
+            cont.appendChild(item);
+        });
+    }
+
+    function forzarActualizarEstadisticas() {
+        database.ref('configuracion/statsRefresh').set(Date.now());
+        mostrarFeedback('🔄 Stats actualizadas');
+    }
+</script>
+</body>
+</html>

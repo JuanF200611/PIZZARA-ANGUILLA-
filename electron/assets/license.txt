@@ -1,0 +1,35 @@
+LICENCIA DE USO - PIZARRA ANGUILLA
+=====================================
+
+Bancas Kiko - Sistema de Pizarra de Lotería
+Versión 1.0.0
+
+Copyright (c) 2026 Bancas Kiko. Todos los derechos reservados.
+
+TÉRMINOS DE USO:
+----------------
+
+1. Esta aplicación es propiedad exclusiva de Bancas Kiko.
+2. Su uso está autorizado únicamente para personal autorizado de Bancas Kiko.
+3. Queda prohibida la copia, distribución, modificación o ingeniería inversa
+   de este software sin autorización escrita.
+4. El software se proporciona "tal cual", sin garantías de ningún tipo.
+5. Bancas Kiko no se hace responsable por daños directos o indirectos
+   derivados del uso de este software.
+
+ACTUALIZACIONES:
+----------------
+
+La aplicación verifica automáticamente actualizaciones desde el repositorio
+oficial de GitHub. Al instalar, acepta recibir actualizaciones automáticas
+para mantener el sistema seguro y funcional.
+
+CONTACTO:
+---------
+
+Bancas Kiko
+Soporte Técnico: [tu-email@dominio.com]
+Teléfono: [tu-teléfono]
+
+Al hacer clic en "Acepto" o continuar con la instalación, confirma que ha
+leído y acepta estos términos.

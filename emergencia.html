@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Pizarra Emergencia | Bancas Kiko</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --ang-azul-oscuro: #00244a;
+        --ang-azul-medio: #002d5a;
+        --ang-azul-brillante: #004488;
+        --ang-naranja: #e85d00;
+        --ang-naranja-brillante: #ff7b00;
+        --ang-amarillo: #ffcc00;
+        --ang-amarillo-brillante: #ffdd44;
+        --ang-amarillo-oscuro: #e6b800;
+        --blanco: #ffffff;
+        --texto-oscuro: #0f172a;
+        --negro-borde: #000000;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+    html, body {
+        height: 100dvh; width: 100dvw;
+        overflow: hidden;
+        background: var(--ang-azul-oscuro);
+        background-image:
+            radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0,45,90,0.2) 0%, transparent 50%),
+            radial-gradient(60% 40% at 100% 100%, rgba(232,93,0,0.12) 0%, transparent 50%);
+    }
+
+    #em-root { width: 100%; height: 100%; display: flex; flex-direction: column; position: relative; }
+
+    /* ============================================================
+       BARRA SUPERIOR
+       ============================================================ */
+    .em-top {
+        height: 76px;
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0 24px;
+        background: linear-gradient(135deg, rgba(0,26,58,0.98) 0%, rgba(0,15,35,1) 100%);
+        border-bottom: 4px solid var(--ang-amarillo);
+        box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+        flex-shrink: 0;
+    }
+    .em-brand { display: flex; align-items: center; gap: 14px; }
+    .em-brand img { height: 54px; object-fit: contain; }
+    .em-brand-title { font-size: 23px; font-weight: 900; color: var(--blanco); text-transform: uppercase; letter-spacing: 1px; }
+    .em-brand-title span { color: var(--ang-amarillo); }
+    .em-brand-slogan { font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.75); letter-spacing: 2px; }
+
+    .em-header-right { display: flex; align-items: center; gap: 18px; }
+    .em-clock {
+        font-size: 40px; font-weight: 900; color: var(--blanco);
+        font-variant-numeric: tabular-nums; letter-spacing: 2px;
+        border-right: 3px solid rgba(255,204,0,0.35); padding-right: 18px;
+    }
+    .em-date { text-align: right; }
+    .em-date-day { font-size: 18px; font-weight: 900; color: var(--ang-amarillo); text-transform: uppercase; letter-spacing: 1px; }
+    .em-date-month { font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.9); letter-spacing: 1px; }
+    .em-badge-emergencia {
+        background: linear-gradient(135deg, var(--ang-naranja), var(--ang-naranja-brillante));
+        color: #fff; font-size: 10px; font-weight: 900;
+        padding: 5px 11px; border-radius: 16px;
+        letter-spacing: 1px; text-transform: uppercase;
+    }
+
+    /* ============================================================
+       CINTA DE ANGUILLAS — BARRA AZUL, CUADROS BLANCOS ADENTRO
+       ============================================================ */
+    .em-anguilla-ticker {
+        height: 112px;
+        background: linear-gradient(90deg, #001a3a 0%, #002d5a 50%, #001a3a 100%);
+        border-bottom: 4px solid var(--ang-amarillo);
+        overflow: hidden;
+        display: flex; align-items: center;
+        position: relative;
+        flex-shrink: 0;
+    }
+    .em-anguilla-ticker::before {
+        content: 'ANGUILLA';
+        position: absolute; left: 0; top: 0; bottom: 0;
+        width: 124px;
+        background: linear-gradient(135deg, var(--ang-naranja), var(--ang-naranja-brillante));
+        display: flex; align-items: center; justify-content: center;
+        color: #fff; font-size: 14px; font-weight: 900; letter-spacing: 2px;
+        z-index: 5; text-transform: uppercase;
+        border-right: 4px solid var(--ang-amarillo);
+        box-shadow: 3px 0 12px rgba(0,0,0,0.25);
+    }
+    .em-anguilla-track {
+        display: flex; gap: 12px;
+        padding-left: 140px;
+        animation: emScroll 140s linear infinite;
+        will-change: transform;
+    }
+    @keyframes emScroll {
+        0% { transform: translateX(0); }
+        100% { transform: translateX(-50%); }
+    }
+    .em-ang-item {
+        display: flex; align-items: center; gap: 8px;
+        background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+        border: 2px solid var(--ang-amarillo);
+        border-top: 5px solid var(--ang-amarillo);
+        border-radius: 12px;
+        padding: 6px 12px;
+        flex-shrink: 0;
+        min-height: 82px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.6);
+    }
+    .em-ang-logo {
+        height: 48px; width: 48px; object-fit: contain;
+        filter: drop-shadow(0 2px 4px rgba(0,0,0,0.12));
+    }
+    .em-ang-info {
+        display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .em-ang-hora {
+        font-size: 15px; font-weight: 900; color: var(--blanco);
+        background: linear-gradient(135deg, var(--ang-naranja), var(--ang-naranja-brillante));
+        padding: 2px 9px; border-radius: 8px;
+        white-space: nowrap; letter-spacing: 0.5px;
+        box-shadow: 0 2px 5px rgba(232,93,0,0.45);
+    }
+    .em-ang-bolas { display: flex; gap: 5px; }
+    .em-ang-bola {
+        width: 40px; height: 40px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 20px; font-weight: 900; color: #fff;
+        background: radial-gradient(ellipse at 30% 25%, #60b4ff 0%, #3a9bff 20%, #1a7fff 45%, #003d80 100%);
+        border: 2px solid #000;
+        text-shadow: 0 1px 2px #000;
+        box-shadow: 0 3px 8px rgba(0,0,0,0.35), inset -3px -3px 6px rgba(0,0,0,0.45), inset 3px 3px 6px rgba(255,255,255,0.35);
+    }
+    .em-ang-bola.ayer {
+        background: radial-gradient(ellipse at 30% 25%, #ffffff 0%, #f1f5f9 30%, #cbd5e1 70%, #94a3b8 100%);
+        color: #0f172a; text-shadow: none;
+    }
+    .em-ang-bola.esperando {
+        background: radial-gradient(ellipse at 30% 25%, #e2e8f0 0%, #cbd5e1 100%);
+        color: #64748b; border: 2px dashed #94a3b8;
+        box-shadow: none;
+    }
+
+    /* ============================================================
+       CUERPO — GRID 4 COLUMNAS x 2 FILAS
+       ============================================================ */
+    .em-body-wrap {
+        flex: 1;
+        position: relative;
+        overflow: hidden;
+    }
+    .em-body {
+        width: 100%; height: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 10px;
+        padding: 10px 12px;
+        position: absolute;
+        inset: 0;
+        opacity: 1;
+        transition: opacity 0.4s ease;
+    }
+
+    .em-card {
+        background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+        border-radius: 18px;
+        padding: 8px 8px 6px 8px;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: space-between;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.5);
+        border-top: 7px solid var(--ang-amarillo);
+        position: relative;
+        min-height: 0;
+        min-width: 0;
+        overflow: hidden;
+    }
+    .em-card.ultimo {
+        border-top-color: var(--ang-naranja);
+        box-shadow: 0 4px 16px rgba(0,0,0,0.45), 0 0 24px rgba(232,93,0,0.55), inset 0 1px 0 rgba(255,255,255,0.5);
+    }
+    .em-card-ultimo-badge {
+        position: absolute; top: 0; right: 0;
+        background: linear-gradient(135deg, var(--ang-naranja), var(--ang-naranja-brillante));
+        color: #fff; font-size: 10px; font-weight: 900;
+        padding: 3px 10px; border-bottom-left-radius: 10px;
+        letter-spacing: 1px; text-transform: uppercase;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        z-index: 2;
+    }
+
+    .em-card-top { text-align: center; width: 100%; flex-shrink: 0; }
+    .em-card-logo {
+        height: 78px; width: auto; max-width: 160px;
+        object-fit: contain; display: block;
+        margin: 0 auto 2px auto;
+        filter: drop-shadow(0 2px 6px rgba(0,0,0,0.12));
+    }
+    .em-card-nombre-hora {
+        display: flex; align-items: center; justify-content: center;
+        gap: 6px; margin-bottom: 3px; width: 100%;
+    }
+    .em-card-nombre {
+        font-weight: 900; font-size: 18px; color: var(--ang-azul-medio);
+        text-transform: uppercase; line-height: 1;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        flex: 0 1 auto; text-align: center;
+    }
+    .em-card-hora {
+        font-weight: 900; font-size: 17px; color: var(--blanco);
+        background: linear-gradient(135deg, var(--ang-naranja) 0%, var(--ang-naranja-brillante) 100%);
+        padding: 3px 10px; border-radius: 12px;
+        line-height: 1.2; white-space: nowrap;
+        box-shadow: 0 2px 6px rgba(232,93,0,0.5);
+        border: 1px solid rgba(0,0,0,0.1);
+        flex-shrink: 0;
+    }
+    .em-card-fecha {
+        font-size: 11px; font-weight: 900;
+        padding: 2px 10px; border-radius: 10px;
+        margin-bottom: 3px;
+        display: inline-block;
+        white-space: nowrap;
+    }
+    .em-card-fecha.hoy { color: #065f46; background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); }
+    .em-card-fecha.ayer { color: #7c3a00; background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); }
+    .em-card-fecha.contando {
+        color: #fff; background: linear-gradient(135deg, var(--ang-naranja), var(--ang-naranja-brillante));
+        animation: pulseContador 1.5s ease-in-out infinite;
+    }
+    @keyframes pulseContador {
+        0%,100% { box-shadow: 0 0 8px rgba(232,93,0,0.5); }
+        50% { box-shadow: 0 0 18px rgba(255,123,0,0.95); }
+    }
+
+    .em-bolos {
+        display: flex; justify-content: center; align-items: center;
+        gap: 6px; width: 100%; flex: 1; min-height: 0; overflow: hidden;
+    }
+    .em-bolo-wrapper {
+        display: flex; flex-direction: column; align-items: center;
+        gap: 2px; height: 100%; justify-content: center; min-width: 0;
+    }
+    .em-bolo {
+        width: 82px; height: 82px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 900; font-size: 39px;
+        border: 3px solid var(--negro-borde);
+        position: relative; flex-shrink: 0;
+    }
+    .em-bolo.hoy {
+        background: radial-gradient(ellipse at 30% 25%, #60b4ff 0%, #3a9bff 20%, #1a7fff 45%, #005ecc 75%, #003d80 100%);
+        color: #ffffff;
+        text-shadow: 0 2px 0 #002a5a, 0 4px 6px rgba(0,0,0,0.6);
+        box-shadow: 0 6px 16px rgba(0,0,0,0.45), inset -6px -8px 14px rgba(0,0,0,0.5), inset 6px 8px 14px rgba(255,255,255,0.4);
+    }
+    .em-bolo.ayer {
+        background: radial-gradient(ellipse at 30% 25%, #ffffff 0%, #f1f5f9 30%, #cbd5e1 70%, #94a3b8 100%);
+        color: #0f172a;
+        text-shadow: 0 1px 0 rgba(255,255,255,0.8);
+        box-shadow: 0 6px 16px rgba(0,0,0,0.4), inset -6px -8px 14px rgba(0,0,0,0.2), inset 6px 8px 14px rgba(255,255,255,0.9);
+    }
+    .em-bolo.esperando {
+        background: radial-gradient(ellipse at 30% 25%, #e2e8f0 0%, #cbd5e1 100%);
+        color: #64748b; font-size: 32px;
+        border: 3px dashed #94a3b8;
+        box-shadow: none;
+    }
+    .em-bolo.hoy::after, .em-bolo.ayer::after {
+        content: ''; position: absolute; top: 8%; left: 15%;
+        width: 45%; height: 35%; border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(255,255,255,0.65) 0%, transparent 70%);
+        pointer-events: none;
+    }
+    .em-bolo-label {
+        font-size: 10px; font-weight: 900; color: var(--texto-oscuro);
+        text-transform: uppercase;
+        background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+        padding: 2px 8px; border-radius: 6px;
+        border: 1px solid rgba(0,0,0,0.1);
+    }
+
+    /* ============================================================
+       ANUNCIO FULLSCREEN — IGUAL AL DE index.html
+       ============================================================ */
+    .em-ad-overlay {
+        position: absolute;
+        inset: 0;
+        background: var(--ang-azul-oscuro);
+        background-image:
+            radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0,45,90,0.2) 0%, transparent 50%),
+            radial-gradient(60% 40% at 100% 100%, rgba(232,93,0,0.12) 0%, transparent 50%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        z-index: 50;
+    }
+    .em-ad-card-container {
+        width: 96%;
+        max-width: 1800px;
+        aspect-ratio: 1846 / 852;
+        background: linear-gradient(145deg, #001a3a 0%, #000d1a 100%);
+        border: 6px solid var(--ang-amarillo);
+        border-radius: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05), 0 0 60px rgba(232,93,0,0.15);
+        position: relative;
+        overflow: hidden;
+    }
+    .em-ad-card-container::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 30px;
+        background: radial-gradient(ellipse at 50% 0%, rgba(232,93,0,0.1) 0%, transparent 60%);
+        pointer-events: none;
+    }
+    .em-ad-card-container .em-ad-box {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        overflow: hidden;
+        border-radius: 30px;
+    }
+    .em-ad-card-container .em-ad-box img,
+    .em-ad-card-container .em-ad-box video,
+    .em-ad-card-container .em-ad-box iframe {
+        width: 100%;
+        height: 100%;
+        object-fit: fill;
+        border-radius: 30px;
+        border: none;
+        display: block;
+    }
+    .em-ad-tag {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        background: rgba(0,0,0,0.75);
+        color: var(--ang-amarillo);
+        font-size: 14px;
+        font-weight: 900;
+        letter-spacing: 2px;
+        padding: 6px 16px;
+        border-radius: 10px;
+        border: 1px solid var(--ang-amarillo);
+        z-index: 5;
+    }
+
+    .em-vacio {
+        grid-column: 1 / -1;
+        color: rgba(255,255,255,0.6);
+        font-size: 22px; font-weight: 700; text-align: center;
+        padding: 60px 20px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: 0.01ms !important; }
+    }
+</style>
+</head>
+<body>
+
+<div id="em-root">
+    <div class="em-top">
+        <div class="em-brand">
+            <img src="nuevologo.png" id="emLogo" alt="Bancas Kiko">
+            <div>
+                <div class="em-brand-title">Bancas <span>Kiko</span></div>
+                <div class="em-brand-slogan">La confianza en tu jugada</div>
+            </div>
+        </div>
+        <div class="em-header-right">
+            <div class="em-clock" id="emClock">00:00:00</div>
+            <div class="em-date">
+                <div class="em-date-day" id="emDay">...</div>
+                <div class="em-date-month" id="emMonth">...</div>
+            </div>
+            <div class="em-badge-emergencia">🚨 Emergencia</div>
+        </div>
+    </div>
+
+    <div class="em-anguilla-ticker">
+        <div class="em-anguilla-track" id="emAnguillaTrack"></div>
+    </div>
+
+    <div class="em-body-wrap">
+        <div class="em-body" id="emBody"></div>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script>
+    const firebaseConfig = { databaseURL: "https://pizarra-loteria-36ba5-default-rtdb.firebaseio.com/" };
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    let LOGOS_DINAMICOS = {};
+    let ANUNCIOS = [];
+    let SORTEOS_ANGUILLA = [];
+    let SORTEOS_OTRAS = [];
+
+    let paginaActual = 0;
+    let adIndexGlobal = 0;
+    let estadoRotacion = 'grupos';
+    let timerRotacion = null;
+    let contadorInterval = null;
+
+    const SORTEOS_POR_PAGINA = 8;
+    const TIEMPO_PAGINA = 12000;
+    const TIEMPO_ANUNCIO = 8000;
+    const MINUTOS_AVISO = 10;
+
+    // ============================================================
+    // LOGOS
+    // ============================================================
+    const _logoCache = {};
+    function normalizar(str) {
+        if (!str) return '';
+        return String(str).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+    }
+    function resolverAliasLogo(valor) {
+        if (!valor || typeof valor !== 'string') return null;
+        if (valor.startsWith('@')) {
+            const base = valor.slice(1);
+            const baseVal = LOGOS_DINAMICOS[base];
+            if (baseVal && typeof baseVal === 'string' && !baseVal.startsWith('@')) return baseVal;
+            const bNorm = normalizar(base);
+            for (const clave of Object.keys(LOGOS_DINAMICOS)) {
+                if (normalizar(clave) === bNorm) {
+                    const v = LOGOS_DINAMICOS[clave];
+                    if (v && typeof v === 'string' && !v.startsWith('@')) return v;
+                }
+            }
+            return null;
+        }
+        return valor;
+    }
+
+    const FALLBACKS = [
+        { keys: ['anguilla'], file: 'anguilla.png' },
+        { keys: ['loteka'], file: 'lotekalogo.png' },
+        { keys: ['real'], file: 'logoreal.png' },
+        { keys: ['nacional'], file: 'nacional.png' },
+        { keys: ['gana mas', 'ganamas'], file: 'ganamas.png' },
+        { keys: ['leidsa'], file: 'leidsa.png' },
+        { keys: ['primera'], file: 'primera.png' },
+        { keys: ['florida'], file: 'florida.png' },
+        { keys: ['king'], file: 'king.png' },
+        { keys: ['new york', 'newyork'], file: 'newyork.png' },
+        { keys: ['lotedom'], file: 'lotedom.png' },
+        { keys: ['americana'], file: 'americana.png' },
+        { keys: ['loteria'], file: 'loteria.png' },
+        { keys: ['angus'], file: 'angus.png' },
+    ];
+
+    function getLogoByNombre(nombre) {
+        if (!nombre) return 'anguilla.png';
+        const nNorm = normalizar(nombre);
+        if (_logoCache[nNorm]) return _logoCache[nNorm];
+
+        let resultado = null;
+        if (LOGOS_DINAMICOS[nombre]) resultado = resolverAliasLogo(LOGOS_DINAMICOS[nombre]);
+        if (!resultado) {
+            for (const clave of Object.keys(LOGOS_DINAMICOS)) {
+                if (normalizar(clave) === nNorm) { resultado = resolverAliasLogo(LOGOS_DINAMICOS[clave]); if (resultado) break; }
+            }
+        }
+        if (!resultado) {
+            for (const clave of Object.keys(LOGOS_DINAMICOS)) {
+                const cNorm = normalizar(clave);
+                if (cNorm && (nNorm.includes(cNorm) || cNorm.includes(nNorm))) {
+                    resultado = resolverAliasLogo(LOGOS_DINAMICOS[clave]); if (resultado) break;
+                }
+            }
+        }
+        if (!resultado) {
+            for (const fb of FALLBACKS) {
+                for (const k of fb.keys) { if (nNorm.includes(k)) { resultado = fb.file; break; } }
+                if (resultado) break;
+            }
+        }
+        if (!resultado) resultado = 'anguilla.png';
+
+        _logoCache[nNorm] = resultado;
+        return resultado;
+    }
+
+    // ============================================================
+    // FECHA / HORA
+    // ============================================================
+    function getAhoraRD() {
+        const partes = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/Santo_Domingo',
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+        }).formatToParts(new Date());
+        const get = (t) => partes.find(p => p.type === t)?.value;
+        let h = parseInt(get('hour')); if (h === 24) h = 0;
+        return { year: +get('year'), month: +get('month'), day: +get('day'),
+                 hours: h, minutes: +get('minute'), seconds: +get('second') };
+    }
+    function getFormatDateRD(offset = 0) {
+        const rd = getAhoraRD();
+        const d = new Date(Date.UTC(rd.year, rd.month - 1, rd.day));
+        d.setUTCDate(d.getUTCDate() - offset);
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+    }
+    function fechaISOaFormatoDB(fechaISO) {
+        const meses = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+        const [y, m, d] = fechaISO.split('-');
+        return `${d} ${meses[parseInt(m, 10) - 1]}, ${y}`;
+    }
+    function convertirHoraAminutos(horaStr) {
+        if (!horaStr) return 0;
+        const m = horaStr.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+        if (!m) return 0;
+        let h = parseInt(m[1]); const min = parseInt(m[2]);
+        const ap = m[3].toUpperCase();
+        if (ap === 'PM' && h !== 12) h += 12;
+        if (ap === 'AM' && h === 12) h = 0;
+        return h * 60 + min;
+    }
+    function formatFechaReal(fechaISO) {
+        const [y, m, d] = fechaISO.split('-');
+        const meses = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+        return `${d} ${meses[parseInt(m, 10) - 1]} ${y}`;
+    }
+
+    // ============================================================
+    // PROCESAR DATOS
+    // ============================================================
+    function procesarTodo(dataResultados) {
+        const fechaHoyISO = getFormatDateRD(0);
+        const fechaAyerISO = getFormatDateRD(1);
+        const fechaHoyDB = fechaISOaFormatoDB(fechaHoyISO);
+        const fechaAyerDB = fechaISOaFormatoDB(fechaAyerISO);
+        const rd = getAhoraRD();
+        const horaActMin = rd.hours * 60 + rd.minutes;
+
+        const items = Object.keys(dataResultados).map(k => ({ key: k, ...dataResultados[k] }));
+        const hoy = items.filter(it => String(it.fecha).trim() === fechaHoyDB);
+        const ayer = items.filter(it => String(it.fecha).trim() === fechaAyerDB);
+
+        const map = {};
+        [...hoy, ...ayer].forEach(it => {
+            const key = `${(it.nombre||'').trim()}|${(it.hora||'').trim()}`;
+            if (!map[key]) map[key] = { hoy: null, ayer: null, nombre: it.nombre, hora: it.hora, categoria: it.categoria };
+            if (String(it.fecha).trim() === fechaHoyDB) map[key].hoy = it;
+            else map[key].ayer = it;
+        });
+
+        const anguillas = [], otras = [];
+        Object.values(map).forEach(g => {
+            const base = g.hoy || g.ayer;
+            if (!base) return;
+            const numsHoy = g.hoy?.numeros || {};
+            const tieneHoy = numsHoy[0] !== undefined && numsHoy[0] !== null && numsHoy[0] !== '';
+            const numsAyer = g.ayer?.numeros || {};
+            const tieneAyer = numsAyer[0] !== undefined && numsAyer[0] !== null && numsAyer[0] !== '';
+
+            const esAnguilla = normalizar(g.nombre).includes('anguilla') &&
+                               normalizar(g.categoria) === 'extranjera';
+
+            const minSorteo = convertirHoraAminutos(g.hora);
+            const minRestantes = minSorteo - horaActMin;
+            const yaSalioHoy = tieneHoy;
+            const faltan10 = !tieneHoy && minRestantes > -5 && minRestantes <= MINUTOS_AVISO;
+
+            const item = {
+                nombre: g.nombre, hora: g.hora,
+                day: tieneHoy ? 'hoy' : 'ayer',
+                fechaReal: tieneHoy ? formatFechaReal(fechaHoyISO) : formatFechaReal(fechaAyerISO),
+                nums: tieneHoy ? [numsHoy[0]||'', numsHoy[1]||'', numsHoy[2]||'']
+                    : (tieneAyer ? [numsAyer[0], numsAyer[1], numsAyer[2]] : null),
+                esperando: !tieneHoy && !tieneAyer,
+                yaSalioHoy, faltan10, minRestantes, minSorteo
+            };
+
+            if (esAnguilla) anguillas.push(item);
+            else otras.push(item);
+        });
+
+        const ordenar = (arr) => {
+            return arr.sort((a, b) => {
+                if (a.yaSalioHoy && !b.yaSalioHoy) return -1;
+                if (!a.yaSalioHoy && b.yaSalioHoy) return 1;
+                if (a.yaSalioHoy && b.yaSalioHoy) return b.minSorteo - a.minSorteo;
+                const aFuturo = a.minRestantes > -5;
+                const bFuturo = b.minRestantes > -5;
+                if (aFuturo && !bFuturo) return -1;
+                if (!aFuturo && bFuturo) return 1;
+                if (aFuturo && bFuturo) return a.minSorteo - b.minSorteo;
+                return b.minSorteo - a.minSorteo;
+            });
+        };
+        ordenar(anguillas);
+        ordenar(otras);
+
+        SORTEOS_ANGUILLA = anguillas;
+        SORTEOS_OTRAS = otras;
+    }
+
+    // ============================================================
+    // CINTA ANGUILLA
+    // ============================================================
+    function renderAnguillaTicker() {
+        const track = document.getElementById('emAnguillaTrack');
+        if (SORTEOS_ANGUILLA.length === 0) {
+            track.innerHTML = '<div class="em-ang-item"><div class="em-ang-hora">ESPERANDO...</div></div>';
+            return;
+        }
+        const itemsHTML = SORTEOS_ANGUILLA.map(s => {
+            const bolaClass = s.day === 'ayer' ? 'ayer' : '';
+            const bolas = s.nums
+                ? s.nums.map(n => `<div class="em-ang-bola ${bolaClass}">${n}</div>`).join('')
+                : `<div class="em-ang-bola esperando">?</div><div class="em-ang-bola esperando">?</div><div class="em-ang-bola esperando">?</div>`;
+            const logo = getLogoByNombre(s.nombre);
+            return `
+                <div class="em-ang-item">
+                    <img class="em-ang-logo" src="${logo}" onerror="this.onerror=null;this.src='anguilla.png'">
+                    <div class="em-ang-info">
+                        <div class="em-ang-hora">${s.hora || '--:--'}</div>
+                        <div class="em-ang-bolas">${bolas}</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        track.innerHTML = itemsHTML + itemsHTML;
+    }
+
+    // ============================================================
+    // TARJETA BLANCA
+    // ============================================================
+    function renderLoteriaHTML(s, esUltimo) {
+        const boloClass = s.day === 'ayer' ? 'ayer' : 'hoy';
+        const nums = s.esperando ? ['?','?','?'] : (s.nums || ['--','--','--']);
+        const bolas = s.esperando
+            ? `<div class="em-bolo-wrapper"><div class="em-bolo esperando">?</div><div class="em-bolo-label">1ro</div></div>
+               <div class="em-bolo-wrapper"><div class="em-bolo esperando">?</div><div class="em-bolo-label">2do</div></div>
+               <div class="em-bolo-wrapper"><div class="em-bolo esperando">?</div><div class="em-bolo-label">3ro</div></div>`
+            : nums.map((n, i) => `<div class="em-bolo-wrapper"><div class="em-bolo ${boloClass}">${n}</div><div class="em-bolo-label">${['1ro','2do','3ro'][i]}</div></div>`).join('');
+
+        const logo = getLogoByNombre(s.nombre);
+
+        let fechaTagHtml;
+        if (s.faltan10) {
+            fechaTagHtml = `<div class="em-card-fecha contando" id="contador-${s.minSorteo}">⏱ --:--</div>`;
+        } else {
+            const txtFecha = (s.day === 'hoy' ? 'HOY' : 'AYER') + (s.fechaReal ? ' ' + s.fechaReal : '');
+            fechaTagHtml = `<div class="em-card-fecha ${s.day === 'hoy' ? 'hoy' : 'ayer'}">${txtFecha}</div>`;
+        }
+
+        return `
+            <div class="em-card ${esUltimo ? 'ultimo' : ''}">
+                ${esUltimo ? `<div class="em-card-ultimo-badge">ÚLTIMO</div>` : ''}
+                <div class="em-card-top">
+                    <img class="em-card-logo" src="${logo}" onerror="this.onerror=null;this.src='anguilla.png'">
+                    <div class="em-card-nombre-hora">
+                        <span class="em-card-nombre">${s.nombre || 'Lotería'}</span>
+                        <span class="em-card-hora">${s.hora || '--:--'}</span>
+                    </div>
+                    ${fechaTagHtml}
+                </div>
+                <div class="em-bolos">${bolas}</div>
+            </div>
+        `;
+    }
+
+    function renderPaginaLoterias() {
+        const body = document.getElementById('emBody');
+        if (SORTEOS_OTRAS.length === 0) {
+            body.innerHTML = `<div class="em-vacio">NO HAY OTRAS LOTERÍAS CON RESULTADOS</div>`;
+            return;
+        }
+        const totalPaginas = Math.ceil(SORTEOS_OTRAS.length / SORTEOS_POR_PAGINA);
+        if (paginaActual >= totalPaginas) paginaActual = 0;
+        const start = paginaActual * SORTEOS_POR_PAGINA;
+        const items = SORTEOS_OTRAS.slice(start, start + SORTEOS_POR_PAGINA);
+
+        body.style.opacity = '0';
+        setTimeout(() => {
+            body.innerHTML = items.map((s, idx) => renderLoteriaHTML(s, paginaActual === 0 && idx === 0)).join('');
+            body.style.opacity = '1';
+            iniciarContadores();
+        }, 200);
+    }
+
+    // ============================================================
+    // CONTADORES
+    // ============================================================
+    function iniciarContadores() {
+        clearInterval(contadorInterval);
+        const actualizar = () => {
+            const rd = getAhoraRD();
+            const ahoraSeg = rd.hours * 3600 + rd.minutes * 60 + rd.seconds;
+            document.querySelectorAll('[id^="contador-"]').forEach(el => {
+                const minSorteo = parseInt(el.id.replace('contador-', ''));
+                const sorteo = minSorteo * 60;
+                const diff = sorteo - ahoraSeg;
+                if (diff <= 0) {
+                    el.textContent = '⏳ ESPERANDO...';
+                    el.classList.remove('contando');
+                    return;
+                }
+                const mm = Math.floor(diff / 60);
+                const ss = diff % 60;
+                el.textContent = `⏱ Faltan ${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+            });
+        };
+        actualizar();
+        contadorInterval = setInterval(actualizar, 1000);
+    }
+
+    // ============================================================
+    // ANUNCIO (AHORA MISMO TAMAÑO QUE EN index.html)
+    // ============================================================
+    function renderAnuncioFullscreen() {
+        const activos = ANUNCIOS.filter(ad => ad && ad.activo !== false && ad.url && ad.url.trim());
+        if (activos.length === 0) { estadoRotacion = 'grupos'; avanzarPagina(); return false; }
+        if (adIndexGlobal >= activos.length) adIndexGlobal = 0;
+        const ad = activos[adIndexGlobal]; adIndexGlobal++;
+        const url = ad.url.trim();
+
+        let contenido = '';
+        if (/\.(mp4|webm|ogg|mov)/i.test(url)) {
+            contenido = `<video src="${url}" autoplay muted playsinline loop style="width:100%;height:100%;object-fit:fill;"></video>`;
+        } else if (url.includes('youtube.com') || url.includes('youtu.be')) {
+            let embed = url.replace('watch?v=', 'embed/').replace('youtu.be/', 'youtube.com/embed/');
+            if (embed.includes('?')) embed = embed.split('?')[0];
+            contenido = `<iframe src="${embed}?autoplay=1&mute=1&controls=0&rel=0" allow="autoplay; encrypted-media" style="width:100%;height:100%;border:none;"></iframe>`;
+        } else {
+            contenido = `<img src="${url}" alt="Anuncio" style="width:100%;height:100%;object-fit:fill;">`;
+        }
+
+        const overlay = document.createElement('div');
+        overlay.className = 'em-ad-overlay';
+        overlay.id = 'emAdOverlay';
+        overlay.innerHTML = `
+            <div class="em-ad-card-container">
+                <div class="em-ad-tag">ANUNCIO</div>
+                <div class="em-ad-box">${contenido}</div>
+            </div>
+        `;
+        document.getElementById('em-root').appendChild(overlay);
+        return true;
+    }
+
+    function cerrarAnuncioFullscreen() {
+        const overlay = document.getElementById('emAdOverlay');
+        if (overlay) overlay.remove();
+    }
+
+    // ============================================================
+    // ROTACIÓN
+    // ============================================================
+    function cancelarTimerRotacion() { if (timerRotacion) { clearTimeout(timerRotacion); timerRotacion = null; } }
+    function avanzarPagina() {
+        const totalPaginas = Math.max(1, Math.ceil(SORTEOS_OTRAS.length / SORTEOS_POR_PAGINA));
+        paginaActual++;
+        if (paginaActual >= totalPaginas) {
+            paginaActual = 0;
+            estadoRotacion = 'anuncio';
+            const hayAnuncio = renderAnuncioFullscreen();
+            if (hayAnuncio) {
+                cancelarTimerRotacion();
+                timerRotacion = setTimeout(() => {
+                    cerrarAnuncioFullscreen();
+                    estadoRotacion = 'grupos';
+                    renderPaginaLoterias();
+                    programarSiguientePaso();
+                }, TIEMPO_ANUNCIO);
+            } else {
+                estadoRotacion = 'grupos';
+                renderPaginaLoterias();
+                programarSiguientePaso();
+            }
+            return;
+        }
+        renderPaginaLoterias();
+        programarSiguientePaso();
+    }
+    function programarSiguientePaso() { cancelarTimerRotacion(); timerRotacion = setTimeout(avanzarPagina, TIEMPO_PAGINA); }
+
+    // ============================================================
+    // RELOJ Y FECHA
+    // ============================================================
+    function updateClock() {
+        const rd = getAhoraRD();
+        const h12 = rd.hours % 12 || 12;
+        document.getElementById('emClock').innerText =
+            `${h12}:${String(rd.minutes).padStart(2,'0')}:${String(rd.seconds).padStart(2,'0')} ${rd.hours >= 12 ? 'PM' : 'AM'}`;
+        const dias = ['DOMINGO','LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO'];
+        const meses = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+        const f = new Date(Date.UTC(rd.year, rd.month - 1, rd.day));
+        document.getElementById('emDay').innerText = `${dias[f.getUTCDay()]} ${rd.day}`;
+        document.getElementById('emMonth').innerText = `${meses[rd.month - 1]} ${rd.year}`;
+    }
+
+    // ============================================================
+    // INIT
+    // ============================================================
+    function init() {
+        // 🚨 Firebase decide: si se desactiva el modo emergencia, volver a index
+        database.ref('web_kiko/modo_emergencia').on('value', snap => {
+            const activo = snap.val() === true;
+            if (!activo) {
+                window.location.replace('index.html?ts=' + Date.now());
+            }
+        });
+
+        database.ref('web_kiko/logos').on('value', snap => {
+            LOGOS_DINAMICOS = snap.val() || {};
+            Object.keys(_logoCache).forEach(k => delete _logoCache[k]);
+            renderAnguillaTicker();
+            if (estadoRotacion === 'grupos' && !document.getElementById('emAdOverlay')) renderPaginaLoterias();
+        });
+
+        database.ref('web_kiko/modo_navidad').on('value', snap => {
+            const activo = snap.val() === true;
+            document.getElementById('emLogo').src = activo ? 'nuevologo2.png' : 'nuevologo.png';
+        });
+
+        database.ref('anunciosList').on('value', snap => {
+            ANUNCIOS = [];
+            if (snap.exists()) snap.forEach(child => {
+                const v = child.val();
+                if (v?.activo !== false && v?.url?.trim()) ANUNCIOS.push(v);
+            });
+        });
+
+        database.ref('sorteos_enloteria/resultados').on('value', snap => {
+            const data = snap.val() || {};
+            procesarTodo(data);
+            renderAnguillaTicker();
+            if (!document.getElementById('emAdOverlay')) renderPaginaLoterias();
+        });
+
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        renderPaginaLoterias();
+        programarSiguientePaso();
+    }
+
+    init();
+</script>
+</body>
+</html>

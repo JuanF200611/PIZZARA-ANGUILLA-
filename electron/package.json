@@ -1,0 +1,80 @@
+{
+  "name": "pizarra-anguilla",
+  "version": "1.0.0",
+  "description": "Pizarra Anguilla - Bancas Kiko (Desktop App)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder",
+    "build:win": "electron-builder --win",
+    "build:portable": "electron-builder --win portable",
+    "dist": "electron-builder --publish=always"
+  },
+  "build": {
+    "appId": "com.bancaskiko.pizarraanguilla",
+    "productName": "Pizarra Anguilla",
+    "copyright": "Copyright © 2026 Bancas Kiko",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "../index.html",
+      "../*.png",
+      "../*.js"
+    ],
+    "extraResources": [
+      {
+        "from": "../",
+        "to": "app",
+        "filter": ["**/*"]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Pizarra Anguilla",
+      "uninstallDisplayName": "Pizarra Anguilla",
+      "license": "assets/license.txt",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "include": "assets/installer.nsh"
+    },
+    "portable": {
+      "artifactName": "Pizarra-Anguilla-${version}-portable.exe"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "TU_USUARIO_GITHUB",
+      "repo": "PIZZARA-ANGUILLA",
+      "releaseType": "release"
+    }
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.1.0",
+    "electron-log": "^5.1.0"
+  }
+}

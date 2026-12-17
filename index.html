@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Pizarra Anguilla | Bancas Kiko</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --ang-azul-oscuro: #00244a;
+        --ang-azul-medio: #002d5a;
+        --ang-azul-brillante: #004488;
+        --ang-naranja: #e85d00;
+        --ang-naranja-brillante: #ff7b00;
+        --ang-naranja-suave: #ff9500;
+        --ang-amarillo: #ffcc00;
+        --ang-amarillo-brillante: #ffdd44;
+        --ang-amarillo-oscuro: #e6b800;
+        --blanco: #ffffff;
+        --gris-claro: #e8edf2;
+        --texto-oscuro: #0f172a;
+        --texto-gris: #64748b;
+        --negro-borde: #000000;
+        --sombra-suave: 0 4px 20px rgba(0,0,0,0.4);
+        --sombra-fuerte: 0 8px 32px rgba(0,0,0,0.6);
+        --transicion-rapida: 0.15s ease-out;
+        --transicion-media: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+        --azul-profundo: var(--ang-azul-oscuro);
+        --azul-rey: var(--ang-azul-medio);
+        --azul-brillante: var(--ang-azul-brillante);
+        --azul-oscuro: var(--ang-azul-medio);
+        --rojo: var(--ang-naranja);
+        --rojo-brillante: var(--ang-naranja-brillante);
+        --dorado: var(--ang-amarillo);
+        --dorado-brillante: var(--ang-amarillo-brillante);
+        --dorado-oscuro: var(--ang-amarillo-oscuro);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+    html, body {
+        height: 100dvh; width: 100dvw;
+        overflow: hidden;
+        background: var(--ang-azul-oscuro);
+        background-image:
+            radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 45, 90, 0.2) 0%, transparent 50%),
+            radial-gradient(ellipse 60% 40% at 100% 100%, rgba(232, 93, 0, 0.12) 0%, transparent 50%);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+
+    #splash-screen {
+        position: fixed; inset: 0;
+        background: var(--ang-azul-oscuro);
+        background-image:
+            radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 45, 90, 0.2) 0%, transparent 50%),
+            radial-gradient(ellipse 60% 40% at 100% 100%, rgba(232, 93, 0, 0.12) 0%, transparent 50%);
+        z-index: 999999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        transition: opacity 0.5s ease-in-out, visibility 0.5s;
+    }
+    .splash-logo { height: 220px; object-fit: contain; filter: drop-shadow(0 8px 24px rgba(0,0,0,0.6)); animation: pulseGlow 2.5s ease-in-out infinite; }
+    @keyframes pulseGlow { 0%,100% { filter: drop-shadow(0 8px 24px rgba(0,102,255,0.4)); } 50% { filter: drop-shadow(0 12px 36px rgba(0,170,255,0.7)); } }
+    .splash-text { color: var(--blanco); font-size: 28px; font-weight: 900; margin-top: 16px; letter-spacing: 2px; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+    .splash-sub { color: var(--dorado); font-size: 16px; font-weight: 700; margin-top: 8px; letter-spacing: 3px; }
+
+    /* ============================================================
+       CANVAS MASTER — SIEMPRE 1920x1080, ESCALADO POR JS
+       ============================================================ */
+    #canvas-master {
+        position: fixed; top: 50%; left: 50%;
+        width: 1920px; height: 1080px;
+        background: var(--ang-azul-oscuro);
+        background-image:
+            radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 45, 90, 0.18) 0%, transparent 50%),
+            radial-gradient(ellipse 60% 40% at 100% 100%, rgba(232, 93, 0, 0.1) 0%, transparent 50%);
+        transform: translate(-50%, -50%) scale(1);
+        transform-origin: center center;
+        overflow: hidden;
+        will-change: transform;
+        display: flex; flex-direction: column;
+        contain: layout style paint;
+    }
+
+    .topbar {
+        width: calc(100% - 24px);
+        margin: 12px 12px 0 12px;
+        height: 100px;
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0 40px;
+        background: linear-gradient(135deg, rgba(0, 26, 58, 0.98) 0%, rgba(0, 15, 35, 1) 100%);
+        border-radius: 24px;
+        border: 1px solid rgba(232, 93, 0, 0.25);
+        border-bottom: 4px solid var(--ang-amarillo);
+        box-shadow: var(--sombra-fuerte), inset 0 1px 0 rgba(255,204,0,0.1);
+        position: relative; z-index: 5;
+        flex-shrink: 0;
+        backdrop-filter: blur(10px);
+    }
+    .topbar::before {
+        content: ''; position: absolute; inset: 0; border-radius: 24px;
+        background: linear-gradient(90deg, transparent, rgba(232, 93, 0, 0.1), transparent);
+        pointer-events: none;
+    }
+    .brand-area { display: flex; align-items: center; gap: 20px; height: 100%; }
+    .brand-area img { height: 78px; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5)); }
+    .brand-text { display: flex; flex-direction: column; justify-content: center; line-height: 1; }
+    .brand-title { font-size: 28px; font-weight: 900; color: var(--blanco); text-transform: uppercase; letter-spacing: 1px; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+    .brand-title span { color: var(--ang-amarillo); text-shadow: 0 2px 8px rgba(255,204,0,0.5), 0 0 20px rgba(255,204,0,0.3); }
+    .brand-slogan { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.8); letter-spacing: 2px; margin-top: 4px; }
+
+    .header-info { display: flex; align-items: center; gap: 30px; }
+    .header-clock { font-size: 56px; font-weight: 900; color: var(--blanco); border-right: 3px solid rgba(255, 204, 0, 0.35); padding-right: 30px; font-variant-numeric: tabular-nums; text-shadow: 0 0 20px rgba(255,204,0,0.3), 0 2px 8px rgba(0,0,0,0.5); letter-spacing: 2px; }
+    .date-header { text-align: right; }
+    .main-date { font-size: 28px; font-weight: 900; color: var(--dorado); text-transform: uppercase; letter-spacing: 2px; text-shadow: 0 0 15px rgba(255,204,0,0.4), 0 2px 4px rgba(0,0,0,0.5); }
+    .sub-date { font-size: 16px; font-weight: 700; color: rgba(255,255,255,0.9); margin-top: 2px; letter-spacing: 1px; }
+
+    .ticker-bar {
+        width: calc(100% - 24px);
+        margin: 8px 12px 0 12px;
+        height: 48px;
+        background: linear-gradient(90deg, var(--ang-naranja) 0%, var(--ang-naranja-brillante) 50%, var(--ang-naranja) 100%);
+        background-size: 200% 100%;
+        animation: tickerGradient 4s linear infinite;
+        border-radius: 16px;
+        overflow: hidden; display: flex; align-items: center;
+        border-bottom: 4px solid var(--ang-amarillo);
+        box-shadow: var(--sombra-suave), inset 0 -2px 0 rgba(0,0,0,0.2);
+        flex-shrink: 0;
+        position: relative; z-index: 5;
+    }
+    @keyframes tickerGradient { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+    .ticker-text {
+        white-space: nowrap; font-size: 26px; font-weight: 800; color: var(--blanco);
+        will-change: transform;
+        animation: marquee 25s linear infinite; padding-left: 100%;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.5), 0 0 10px rgba(255,255,255,0.1);
+        padding: 0 40px;
+    }
+    @keyframes marquee { 0% { transform: translate3d(0,0,0); } 100% { transform: translate3d(-100%,0,0); } }
+
+    #view-grid, #view-featured {
+        flex: 1; padding: 10px 12px;
+        position: relative; opacity: 1; visibility: visible;
+        transition: opacity 0.3s ease, visibility 0.3s;
+        overflow: hidden;
+    }
+    #view-ads, #view-live {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        position: relative;
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.3s ease, visibility 0.3s;
+        overflow: hidden;
+    }
+    .hidden { opacity: 0 !important; visibility: hidden !important; position: absolute !important; inset: 0 !important; pointer-events: none; }
+
+    .ad-card-container {
+        width: 96%;
+        max-width: 1800px;
+        aspect-ratio: 1846 / 852;
+        background: linear-gradient(145deg, #001a3a 0%, #000d1a 100%);
+        border: 6px solid var(--ang-amarillo);
+        border-radius: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: var(--sombra-fuerte), inset 0 1px 0 rgba(255,255,255,0.05), 0 0 60px rgba(232,93,0,0.15);
+        position: relative;
+        overflow: hidden;
+    }
+    .ad-card-container::before {
+        content: ''; position: absolute; inset: 0; border-radius: 30px;
+        background: radial-gradient(ellipse at 50% 0%, rgba(232,93,0,0.1) 0%, transparent 60%);
+        pointer-events: none;
+    }
+    .ad-card-container .ad-box {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        overflow: hidden;
+        border-radius: 30px;
+    }
+    .ad-card-container .ad-box img,
+    .ad-card-container .ad-box video,
+    .ad-card-container .ad-box iframe {
+        width: 100%;
+        height: 100%;
+        object-fit: fill;
+        border-radius: 30px;
+    }
+
+    #view-branding {
+        position: absolute !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        z-index: 99999 !important;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: var(--ang-azul-oscuro);
+        background-image:
+            radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 45, 90, 0.2) 0%, transparent 50%),
+            radial-gradient(ellipse 60% 40% at 100% 100%, rgba(232, 93, 0, 0.12) 0%, transparent 50%);
+        padding: 20px; text-align: center;
+        opacity: 1; visibility: visible; transition: opacity 0.3s ease, visibility 0.3s;
+    }
+    #view-branding.hidden { opacity: 0 !important; visibility: hidden !important; pointer-events: none; }
+    .branding-logo { height: 380px; max-width: 90vw; object-fit: contain; filter: drop-shadow(0 20px 40px rgba(0,0,0,0.6)); animation: floatLogo 4s ease-in-out infinite; }
+    @keyframes floatLogo { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    .branding-title { font-size: 88px; font-weight: 900; color: var(--blanco); margin-top: 24px; letter-spacing: 6px; text-shadow: 0 4px 20px rgba(0,0,0,0.5), 0 0 40px rgba(232,93,0,0.2); line-height: 1.1; }
+    .branding-title span { color: var(--ang-amarillo); text-shadow: 0 4px 20px rgba(0,0,0,0.5), 0 0 40px rgba(255,204,0,0.4); }
+    .branding-slogan { font-size: 34px; font-weight: 700; color: var(--ang-amarillo); margin-top: 18px; letter-spacing: 10px; text-shadow: 0 0 20px rgba(255,204,0,0.3); }
+    .branding-tag { margin-top: 40px; font-size: 26px; font-weight: 800; color: var(--blanco); background: linear-gradient(135deg, rgba(0,26,58,0.95) 0%, rgba(0,15,35,0.98) 100%); padding: 16px 50px; border-radius: 60px; border: 2px solid var(--ang-amarillo); box-shadow: var(--sombra-fuerte), inset 0 1px 0 rgba(255,255,255,0.1); animation: pulseGold 2.5s ease-in-out infinite; }
+    @keyframes pulseGold { 0%,100% { border-color: var(--ang-amarillo); box-shadow: var(--sombra-fuerte), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 20px rgba(255,204,0,0.2); } 50% { border-color: var(--ang-amarillo-brillante); box-shadow: var(--sombra-fuerte), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 40px rgba(255,204,0,0.5); } }
+
+    /* GRID 4 COLUMNAS x 2 FILAS (8 tarjetas por página) */
+    .grid-container {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 12px;
+        height: 100%;
+        width: 100%;
+        contain: layout;
+    }
+    .card {
+        background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+        border-radius: 20px;
+        padding: 12px 12px 10px 12px;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: space-between;
+        box-shadow: var(--sombra-suave), inset 0 1px 0 rgba(255,255,255,0.5);
+        border-top: 8px solid var(--ang-amarillo);
+        position: relative;
+        min-height: 0;
+        overflow: hidden;
+        transition: transform var(--transicion-media), box-shadow var(--transicion-media);
+        contain: layout style paint;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: var(--sombra-fuerte), inset 0 1px 0 rgba(255,255,255,0.5); }
+    .card.proximo {
+        border-top-color: var(--ang-naranja);
+        transform: scale(1.015);
+        z-index: 5;
+        box-shadow: var(--sombra-fuerte), 0 0 30px rgba(232,93,0,0.4), inset 0 1px 0 rgba(255,255,255,0.5);
+    }
+    .card.proximo::after {
+        content: ''; position: absolute; inset: -4px; border-radius: 24px;
+        background: linear-gradient(90deg, var(--ang-naranja), var(--ang-amarillo), var(--ang-naranja));
+        background-size: 200% 100%;
+        animation: borderGlow 2s linear infinite;
+        z-index: -1; opacity: 0.6; filter: blur(8px);
+    }
+    @keyframes borderGlow { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+
+    .card-logo { height: 95px; object-fit: contain; margin-bottom: 4px; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.15)); }
+
+    .card-nombre-hora {
+        display: flex; align-items: baseline; justify-content: center;
+        gap: 12px; flex-wrap: wrap; margin-bottom: 6px;
+    }
+    .card-nombre {
+        font-weight: 900; font-size: 28px; color: var(--ang-azul-medio);
+        text-transform: uppercase; text-align: center; line-height: 1;
+        text-shadow: 0 1px 0 rgba(255,255,255,0.5);
+    }
+    .card-hora-inline {
+        font-weight: 900; font-size: 26px; color: var(--blanco);
+        background: linear-gradient(135deg, var(--ang-naranja) 0%, var(--ang-naranja-brillante) 100%);
+        padding: 4px 16px; border-radius: 16px;
+        line-height: 1.2; white-space: nowrap;
+        box-shadow: 0 4px 12px rgba(232,93,0,0.5), inset 0 1px 0 rgba(255,255,255,0.2);
+        border: 1px solid rgba(0,0,0,0.1);
+    }
+
+    .card-fecha {
+        font-size: 18px; font-weight: 900; color: #7c3a00; background: linear-gradient(135deg, #ffecb3 0%, #ffe082 100%);
+        padding: 6px 22px; border-radius: 24px; margin-bottom: 8px;
+        border: 1px solid rgba(232,93,0,0.3);
+        box-shadow: 0 2px 8px rgba(232,93,0,0.2);
+    }
+    .card-fecha.ayer { color: #7c3a00; background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); border-color: rgba(232,93,0,0.2); box-shadow: 0 2px 8px rgba(232,93,0,0.15); }
+    .card-fecha.proximo-label { color: #fff; background: linear-gradient(135deg, var(--ang-naranja) 0%, var(--ang-naranja-brillante) 100%); animation: pulseNaranja 1.5s ease-in-out infinite; border-color: rgba(255,255,255,0.2); box-shadow: 0 4px 16px rgba(232,93,0,0.5), inset 0 1px 0 rgba(255,255,255,0.2); }
+    .card-fecha.hoy { color: #065f46; background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); border-color: rgba(16,185,129,0.3); box-shadow: 0 2px 8px rgba(16,185,129,0.2); }
+
+    @keyframes pulseNaranja { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.75; transform: scale(1.02); } }
+
+    .bolos-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 6px;
+        flex: 1 1 auto;
+        width: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+    .bolo-wrapper { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: center; }
+    .bolo {
+        width: 135px; height: 135px;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 900; font-size: 66px;
+        border: 4px solid var(--negro-borde);
+        position: relative;
+        contain: layout style paint;
+    }
+    .bolo.hoy {
+        background: radial-gradient(ellipse at 30% 25%, #60b4ff 0%, #3a9bff 20%, #1a7fff 45%, #005ecc 75%, #003d80 100%);
+        color: #ffffff;
+        text-shadow: 0 2px 0 #002a5a, 0 4px 6px rgba(0,0,0,0.6), 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.5), inset -8px -10px 20px rgba(0,0,0,0.5), inset 8px 10px 20px rgba(255,255,255,0.4);
+    }
+    .bolo.ayer {
+        background: radial-gradient(ellipse at 30% 25%, #ffffff 0%, #f1f5f9 30%, #cbd5e1 70%, #94a3b8 100%);
+        color: #0f172a;
+        text-shadow: 0 1px 0 rgba(255,255,255,0.8);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.4), inset -8px -10px 20px rgba(0,0,0,0.2), inset 8px 10px 20px rgba(255,255,255,0.9);
+    }
+    .bolo.esperando {
+        background: radial-gradient(ellipse at 30% 25%, #e2e8f0 0%, #cbd5e1 100%);
+        color: #64748b; font-size: 52px;
+        border: 4px dashed #94a3b8;
+        box-shadow: none;
+        animation: boloPulse 1.5s ease-in-out infinite;
+    }
+    @keyframes boloPulse { 0%,100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+    .bolo.hoy::after {
+        content: ''; position: absolute; top: 8%; left: 15%;
+        width: 45%; height: 35%; border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(255,255,255,0.6) 0%, rgba(96,180,255,0.3) 50%, transparent 70%);
+        pointer-events: none;
+    }
+    .bolo.ayer::after { background: radial-gradient(ellipse at center, rgba(255,255,255,0.7) 0%, transparent 70%); }
+
+    .bolo-label {
+        font-size: 13px; font-weight: 900; color: var(--texto-oscuro);
+        text-transform: uppercase; background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%); padding: 3px 12px; border-radius: 8px;
+        border: 1px solid rgba(0,0,0,0.1); box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .card-timer {
+        font-size: 22px; font-weight: 900; color: var(--blanco);
+        background: linear-gradient(135deg, var(--ang-naranja) 0%, var(--ang-naranja-brillante) 100%);
+        padding: 8px 22px; border-radius: 16px;
+        margin-bottom: 8px; border: 2px solid rgba(0,0,0,0.15);
+        box-shadow: 0 4px 12px rgba(232,93,0,0.5), inset 0 1px 0 rgba(255,255,255,0.2);
+        font-variant-numeric: tabular-nums;
+    }
+    .card-timer.esperando { color: #fff; background: linear-gradient(135deg, var(--ang-amarillo) 0%, var(--ang-amarillo-oscuro) 100%); border-color: rgba(0,0,0,0.1); box-shadow: 0 4px 12px rgba(255,204,0,0.5), inset 0 1px 0 rgba(255,255,255,0.2); }
+
+    .split-container { display: flex; gap: 18px; height: 100%; width: 100%; }
+    .split-main {
+        flex: 1;
+        background: linear-gradient(145deg, #001a3a 0%, #000d1a 100%);
+        border: 6px solid var(--ang-amarillo); border-radius: 36px;
+        display: flex; flex-direction: column; align-items: center;
+        justify-content: space-evenly;
+        padding: 24px;
+        box-shadow: var(--sombra-fuerte), inset 0 1px 0 rgba(255,255,255,0.05), 0 0 60px rgba(232,93,0,0.15);
+        position: relative;
+        overflow: hidden;
+    }
+    .split-main::before {
+        content: ''; position: absolute; inset: 0; border-radius: 30px;
+        background: radial-gradient(ellipse at 50% 0%, rgba(232,93,0,0.1) 0%, transparent 60%);
+        pointer-events: none;
+    }
+    .dest-logo { height: 240px; margin-bottom: 8px; object-fit: contain; filter: drop-shadow(0 8px 24px rgba(0,0,0,0.6)); animation: floatLogo 5s ease-in-out infinite; }
+    .dest-nombre { font-size: 64px; font-weight: 900; color: var(--dorado); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 3px; text-shadow: 0 4px 20px rgba(0,0,0,0.7), 0 0 40px rgba(255,204,0,0.3); line-height: 1.1; }
+
+    .dest-hora-box {
+        font-size: 90px;
+        background: linear-gradient(135deg, var(--ang-naranja) 0%, var(--ang-naranja-brillante) 50%, var(--ang-naranja) 100%);
+        background-size: 200% 100%;
+        animation: tickerGradient 3s linear infinite;
+        color: #ffffff;
+        padding: 12px 90px;
+        border-radius: 28px;
+        font-weight: 900;
+        border: 4px solid #000;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.2), 0 0 30px rgba(232,93,0,0.4);
+        -webkit-text-stroke: 2px #000;
+        paint-order: stroke fill;
+        text-shadow: 0 4px 12px rgba(0,0,0,0.7);
+        letter-spacing: 3px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dest-bolos { display: flex; justify-content: center; gap: 40px; margin-bottom: 14px; }
+    .dest-bolo-wrapper { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .dest-bolo {
+        width: 220px; height: 220px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 110px; font-weight: 900; color: white;
+        background:
+            radial-gradient(ellipse at 30% 25%, #60b4ff 0%, #3a9bff 20%, #1a7fff 45%, #005ecc 75%, #003d80 100%),
+            linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.3) 100%);
+        background-blend-mode: overlay;
+        border: 6px solid #000;
+        box-shadow:
+            0 12px 28px rgba(0,0,0,0.6),
+            inset -10px -12px 24px rgba(0,0,0,0.55),
+            inset 10px 12px 24px rgba(255,255,255,0.4),
+            inset 0 0 30px rgba(0,0,0,0.25);
+        text-shadow:
+            0 0 1px #000, 0 0 2px #000,
+            0 3px 0 #002a5a, 0 6px 10px rgba(0,0,0,0.7),
+            1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+        position: relative;
+        contain: layout style paint;
+        opacity: 1;
+        transform: scale(1);
+    }
+    .dest-bolo.nuevo { animation: boloReveal 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .dest-bolo-wrapper:nth-child(1) .dest-bolo.nuevo { animation-delay: 0ms; }
+    .dest-bolo-wrapper:nth-child(2) .dest-bolo.nuevo { animation-delay: 400ms; }
+    .dest-bolo-wrapper:nth-child(3) .dest-bolo.nuevo { animation-delay: 800ms; }
+
+    @keyframes boloReveal {
+        0% { opacity: 0; transform: scale(0.6) translateY(30px); }
+        60% { transform: scale(1.08) translateY(-4px); }
+        100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .dest-bolo::after {
+        content: ''; position: absolute; top: 5%; left: 10%;
+        width: 55%; height: 40%; border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(255,255,255,0.7) 0%, rgba(96,180,255,0.3) 50%, transparent 70%);
+        pointer-events: none;
+    }
+    .dest-bolo::before {
+        content: ''; position: absolute; bottom: 8%; left: 50%; transform: translateX(-50%);
+        width: 65%; height: 22%; border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(255,255,255,0.18) 0%, transparent 70%);
+        pointer-events: none;
+    }
+
+    .dest-bolo-label {
+        font-size: 24px; font-weight: 900; color: #000;
+        text-transform: uppercase; background: linear-gradient(135deg, var(--dorado) 0%, var(--dorado-oscuro) 100%); padding: 6px 24px; border-radius: 12px;
+        border: 2px solid rgba(0,0,0,0.2); box-shadow: 0 4px 12px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.3);
+    }
+
+    .featured-tag {
+        background: linear-gradient(135deg, #005ecc 0%, #003d80 100%); color: var(--blanco); padding: 12px 36px; border-radius: 28px; font-weight: 900; font-size: 30px; border: 3px solid #fff;
+        box-shadow: 0 6px 20px rgba(0,94,204,0.5), inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+
+    .side-panel { width: 680px; display: flex; flex-direction: column; gap: 14px; }
+    .side-row {
+        background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%); border-radius: 22px; padding: 16px 22px;
+        display: flex; justify-content: space-between; align-items: center;
+        border-left: 14px solid var(--ang-amarillo);
+        border-bottom: 4px solid rgba(0,0,0,0.1);
+        box-shadow: var(--sombra-suave), inset 0 1px 0 rgba(255,255,255,0.5); flex: 1;
+        transition: transform var(--transicion-rapida), box-shadow var(--transicion-rapida);
+        contain: layout style paint;
+    }
+    .side-row:hover { transform: translateX(4px); box-shadow: var(--sombra-fuerte), inset 0 1px 0 rgba(255,255,255,0.5); }
+    .side-left { display: flex; align-items: center; gap: 18px; }
+    .side-logo { height: 88px; object-fit: contain; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.15)); }
+    .side-info { display: flex; flex-direction: column; }
+    .side-info .hora { color: var(--azul-oscuro); font-size: 38px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+    .side-info .fecha { color: var(--texto-gris); font-size: 19px; font-weight: 800; text-transform: uppercase; margin-top: 6px; letter-spacing: 1px; }
+    .side-bolos { display: flex; gap: 12px; }
+    .side-bolo-wrapper { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .side-bolo {
+        width: 88px; height: 88px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 42px; font-weight: 900;
+        border: 3px solid rgba(0,0,0,0.15);
+        position: relative;
+        contain: layout style paint;
+    }
+    .side-bolo.hoy {
+        background:
+            radial-gradient(ellipse at 30% 25%, #60b4ff 0%, #3a9bff 20%, #1a7fff 45%, #005ecc 75%, #003d80 100%),
+            linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.3) 100%);
+        background-blend-mode: overlay;
+        color: #ffffff;
+        text-shadow:
+            0 0 1px #000, 0 0 2px #000,
+            0 2px 0 #002a5a, 0 4px 6px rgba(0,0,0,0.7),
+            1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+        box-shadow:
+            0 8px 18px rgba(0,0,0,0.6),
+            inset -6px -8px 16px rgba(0,0,0,0.55),
+            inset 6px 8px 16px rgba(255,255,255,0.4),
+            inset 0 0 24px rgba(0,0,0,0.3),
+            0 0 0 1px rgba(0,0,0,0.4);
+    }
+    .side-bolo.ayer {
+        background:
+            radial-gradient(ellipse at 30% 25%, #ffffff 0%, #f8fafc 20%, #e2e8f0 45%, #cbd5e1 75%, #94a3b8 100%),
+            linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.15) 100%);
+        background-blend-mode: overlay;
+        color: #0f172a;
+        text-shadow: 0 1px 0 rgba(255,255,255,0.9), 0 2px 4px rgba(0,0,0,0.1);
+        box-shadow:
+            0 8px 18px rgba(0,0,0,0.5),
+            inset -6px -8px 16px rgba(0,0,0,0.25),
+            inset 6px 8px 16px rgba(255,255,255,0.95),
+            inset 0 0 24px rgba(0,0,0,0.1),
+            0 0 0 1px rgba(0,0,0,0.1);
+    }
+    .side-bolo::after {
+        content: ''; position: absolute; top: 5%; left: 10%;
+        width: 55%; height: 40%; border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0) 70%);
+        pointer-events: none;
+    }
+    .side-bolo.hoy::after { background: radial-gradient(ellipse at center, rgba(255,255,255,0.6) 0%, rgba(96,180,255,0.3) 50%, transparent 70%); }
+    .side-bolo.ayer::after { background: radial-gradient(ellipse at center, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 70%); }
+    .side-bolo::before {
+        content: ''; position: absolute; bottom: 8%; left: 50%; transform: translateX(-50%);
+        width: 60%; height: 18%; border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(255,255,255,0.12) 0%, transparent 70%);
+        pointer-events: none;
+    }
+    .side-bolo.ayer::before { background: radial-gradient(ellipse at center, rgba(255,255,255,0.25) 0%, transparent 70%); }
+
+    .side-bolo-label {
+        font-size: 12px; font-weight: 900; color: var(--texto-oscuro);
+        text-transform: uppercase; background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%); padding: 3px 10px; border-radius: 6px;
+        border: 1px solid rgba(0,0,0,0.1); box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .card * { min-width: 0; min-height: 0; }
+</style>
+</head>
+<body>
+
+<div id="splash-screen">
+    <img src="nuevologo.png" id="splashLogo" class="splash-logo" alt="Bancas Kiko">
+    <div class="splash-text">INICIANDO PIZARRA</div>
+    <div class="splash-sub">CONECTANDO A FIREBASE...</div>
+</div>
+
+<div id="preloader-cache" style="position:absolute;width:1px;height:1px;opacity:0.01;overflow:hidden;bottom:0;left:0;pointer-events:none;"></div>
+
+<div id="canvas-master">
+    <div class="topbar">
+        <div class="brand-area">
+            <img src="nuevologo.png" id="headerLogo" alt="Bancas Kiko">
+            <div class="brand-text">
+                <div class="brand-title">Bancas <span>Kiko</span></div>
+                <div class="brand-slogan">La confianza en tu jugada</div>
+            </div>
+        </div>
+        <div class="header-info">
+            <div class="header-clock" id="liveClock">00:00:00</div>
+            <div class="date-header">
+                <div class="main-date" id="currentDay">...</div>
+                <div class="sub-date" id="currentMonth">...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ticker-bar">
+        <div class="ticker-text" id="marqueeText">CARGANDO ANUNCIOS...</div>
+    </div>
+
+    <div id="view-grid" class="hidden">
+        <div class="grid-container" id="mainGrid"></div>
+    </div>
+
+    <div id="view-featured" class="hidden">
+        <div class="split-container">
+            <div class="split-main" id="featuredMain"></div>
+            <div class="side-panel" id="featuredSide"></div>
+        </div>
+    </div>
+
+    <div id="view-branding">
+        <img src="nuevologo.png" id="brandingLogo" class="branding-logo" alt="Bancas Kiko">
+        <div class="branding-title">Bancas <span>Kiko</span></div>
+        <div class="branding-slogan">LA CONFIANZA EN TU JUGADA</div>
+        <div class="branding-tag">🍀 ¡LA SUERTE ESTÁ DE TU LADO! 🍀</div>
+    </div>
+
+    <div id="view-ads" class="hidden">
+        <div class="ad-card-container">
+            <div class="ad-box" id="adDisplay"></div>
+        </div>
+    </div>
+
+    <div id="view-live" class="hidden">
+        <div class="ad-card-container">
+            <div class="ad-box" id="liveDisplay"></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+<script>
+    const firebaseConfig = { databaseURL: "https://pizarra-loteria-36ba5-default-rtdb.firebaseio.com/" };
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    let SORTEOS = [];
+    let ANUNCIOS = [];
+    let modoNavidad = false;
+    let LOGOS_DINAMICOS = {};
+
+    let estado = 'grid';
+    let gridPage = 0;
+    let adIndex = 0;
+    let rotationTimer = null;
+    let gridTimerInterval = null;
+    let enTransmisionVivo = false;
+    let sistemaIniciado = false;
+    let tiempoRotacionGlobal = 15000;
+
+    const CARDS_POR_PAGINA = 8;
+
+    const _cacheImgs = [];
+
+    function aplicarModoNavidad(activo) {
+        modoNavidad = activo === true;
+        const logoSrc = modoNavidad ? 'nuevologo2.png' : 'nuevologo.png';
+        document.getElementById('splashLogo').src = logoSrc;
+        document.getElementById('headerLogo').src = logoSrc;
+        document.getElementById('brandingLogo').src = logoSrc;
+    }
+
+    function getAhoraRD() {
+        const partes = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/Santo_Domingo',
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit',
+            hour12: false
+        }).formatToParts(new Date());
+        const get = (t) => partes.find(p => p.type === t)?.value;
+        let h = parseInt(get('hour'));
+        if (h === 24) h = 0;
+        return {
+            year: parseInt(get('year')), month: parseInt(get('month')),
+            day: parseInt(get('day')), hours: h,
+            minutes: parseInt(get('minute')), seconds: parseInt(get('second'))
+        };
+    }
+
+    function getFormatDateRD(offset = 0) {
+        const rd = getAhoraRD();
+        const d = new Date(Date.UTC(rd.year, rd.month - 1, rd.day));
+        d.setUTCDate(d.getUTCDate() - offset);
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+    }
+
+    function convertirHoraAminutos(horaStr) {
+        if (!horaStr) return 0;
+        const m = horaStr.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+        if (!m) return 0;
+        let h = parseInt(m[1]); const min = parseInt(m[2]);
+        const ap = m[3].toUpperCase();
+        if (ap === 'PM' && h !== 12) h += 12;
+        if (ap === 'AM' && h === 12) h = 0;
+        return h * 60 + min;
+    }
+
+    function fechaISOaFormatoDB(fechaISO) {
+        const meses = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+        const [y, m, d] = fechaISO.split('-');
+        return `${d} ${meses[parseInt(m, 10) - 1]}, ${y}`;
+    }
+
+    function getLogoByNombre(nombre) {
+        if (!nombre) return 'anguilla.png';
+        const raw = LOGOS_DINAMICOS[nombre];
+        if (raw) {
+            if (typeof raw === 'string' && raw.startsWith('@')) {
+                const base = raw.slice(1);
+                const baseVal = LOGOS_DINAMICOS[base];
+                if (baseVal && typeof baseVal === 'string' && !baseVal.startsWith('@')) return baseVal;
+            } else if (typeof raw === 'string') {
+                return raw;
+            }
+        }
+        const n = nombre.toLowerCase();
+        if (n.includes('loteka')) return 'lotekalogo.png';
+        if (n.includes('real')) return 'logoreal.png';
+        return 'anguilla.png';
+    }
+
+    function convertirLinkGitHub(url) {
+        if (!url) return url;
+        if (url.includes('raw.githubusercontent.com')) return url;
+        if (url.includes('github.com') && url.includes('/blob/')) {
+            return url.replace('github.com', 'raw.githubusercontent.com').replace('/blob/', '/');
+        }
+        return url;
+    }
+
+    function esVideoDirecto(url) {
+        if (!url) return false;
+        const u = url.toLowerCase();
+        const extensionesVideo = ['.mp4', '.webm', '.ogg', '.mov', '.m3u8', '.ts'];
+        const dominiosVideo = ['raw.githubusercontent.com', 'cloudinary.com', 'res.cloudinary.com', 'vjs.zencdn.net'];
+        return extensionesVideo.some(ext => u.includes(ext)) || dominiosVideo.some(dom => u.includes(dom));
+    }
+
+    function guardarEnCache(clave, datos) {
+        try { localStorage.setItem(`kiko_${clave}`, JSON.stringify({ data: datos, t: Date.now() })); } catch {}
+    }
+    function obtenerDeCache(clave) {
+        try { const i = localStorage.getItem(`kiko_${clave}`); return i ? JSON.parse(i) : null; } catch { return null; }
+    }
+    function cargarDesdeCache() {
+        const s = obtenerDeCache('sorteos');
+        if (s?.data?.length) SORTEOS = s.data;
+        const a = obtenerDeCache('anuncios');
+        if (a?.data?.length) ANUNCIOS = a.data.filter(x => x.activo !== false);
+        const t = obtenerDeCache('ticker');
+        if (t?.data) document.getElementById('marqueeText').innerText = t.data;
+    }
+
+    function procesarSorteosData(dataResultados, fechaHoyISO, fechaAyerISO) {
+        const out = [];
+        const rd = getAhoraRD();
+        const horaAct = rd.hours * 60 + rd.minutes;
+        if (!dataResultados) return out;
+
+        const fechaHoyDB = fechaISOaFormatoDB(fechaHoyISO);
+        const fechaAyerDB = fechaISOaFormatoDB(fechaAyerISO);
+        const items = Object.keys(dataResultados).map(k => ({ key: k, ...dataResultados[k] }));
+
+        const anguillas = items.filter(it => {
+            if (!it || typeof it !== 'object') return false;
+            const esExtranjera = String(it.categoria || '').toLowerCase() === 'extranjera';
+            const esAnguilla = String(it.nombre || '').toLowerCase().includes('anguilla');
+            return esExtranjera && esAnguilla;
+        });
+
+        const porHora = {};
+        anguillas.forEach(it => {
+            const horaNorm = (it.hora || '').trim();
+            if (!porHora[horaNorm]) porHora[horaNorm] = { hoy: null, ayer: null };
+            if (String(it.fecha).trim() === fechaHoyDB) porHora[horaNorm].hoy = it;
+            else if (String(it.fecha).trim() === fechaAyerDB) porHora[horaNorm].ayer = it;
+        });
+
+        Object.keys(porHora).forEach(hora => {
+            const { hoy: sHoy, ayer: sAyer } = porHora[hora];
+            const base = sHoy || sAyer;
+            if (!base) return;
+
+            const m = hora.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+            let hSor = 0, mSor = 0;
+            if (m) {
+                hSor = parseInt(m[1]); mSor = parseInt(m[2]);
+                const ap = m[3].toUpperCase();
+                if (ap === 'PM' && hSor !== 12) hSor += 12;
+                if (ap === 'AM' && hSor === 12) hSor = 0;
+            }
+
+            const numsHoy = sHoy?.numeros || {};
+            const tieneHoy = numsHoy[0] !== undefined && numsHoy[0] !== null && numsHoy[0] !== '';
+            const minutosRestantes = (hSor * 60 + mSor) - horaAct;
+            const yaPaso = minutosRestantes <= -5;
+            const faltan20 = !tieneHoy && !yaPaso && minutosRestantes <= 20 && minutosRestantes > 0;
+
+            const s = {
+                hour: hora.replace(/(AM|PM)/, ' $1').trim(),
+                key: hora,
+                nombre: base.nombre || '',
+                minutosRestantes
+            };
+
+            const formatFechaReal = (fechaISO) => {
+                const [y, m, d] = fechaISO.split('-');
+                const meses = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+                return `${d} ${meses[parseInt(m, 10) - 1]} ${y}`;
+            };
+
+            if (tieneHoy) {
+                s.day = 'hoy'; s.date = 'HOY'; s.fechaReal = formatFechaReal(fechaHoyISO);
+                s.nums = [numsHoy[0] || '', numsHoy[1] || '', numsHoy[2] || ''];
+                s.isWaiting = false; s.isProximo = false;
+            } else if (yaPaso && sHoy) {
+                s.day = 'hoy'; s.date = 'HOY'; s.fechaReal = formatFechaReal(fechaHoyISO);
+                s.nums = null; s.isWaiting = true; s.isProximo = false;
+            } else {
+                const numsAyer = sAyer?.numeros || {};
+                const tieneAyer = numsAyer[0] !== undefined && numsAyer[0] !== null && numsAyer[0] !== '';
+                s.day = 'ayer'; s.date = 'AYER'; s.fechaReal = formatFechaReal(fechaAyerISO);
+                s.nums = tieneAyer ? [numsAyer[0], numsAyer[1], numsAyer[2]] : null;
+                s.isWaiting = false; s.isProximo = faltan20;
+            }
+
+            out.push(s);
+        });
+
+        return out;
+    }
+
+    // ============================================================
+    // ORDEN:
+    // 1. Por salir (isProximo) → al frente
+    // 2. Ya salieron hoy → último que cayó primero
+    // 3. Esperando resultado
+    // 4. Futuros de hoy
+    // 5. Ayer
+    // ============================================================
+    function ordenarSorteosCronologicamente(arr) {
+        const conHora = (s) => convertirHoraAminutos(s.hour);
+
+        const porSalir = arr.filter(s => s.isProximo === true);
+        const yaSalieronHoy = arr.filter(s =>
+            s.day === 'hoy' && !s.isProximo && !s.isWaiting &&
+            s.nums && s.nums[0] && s.nums[0] !== '?' && s.nums[0] !== '--'
+        );
+        const esperando = arr.filter(s => s.day === 'hoy' && s.isWaiting === true);
+        const futurosHoy = arr.filter(s =>
+            s.day === 'hoy' && !s.isProximo && !s.isWaiting &&
+            !(s.nums && s.nums[0] && s.nums[0] !== '?' && s.nums[0] !== '--')
+        );
+        const ayer = arr.filter(s => s.day === 'ayer');
+
+        porSalir.sort((a, b) => conHora(a) - conHora(b));
+        yaSalieronHoy.sort((a, b) => conHora(b) - conHora(a));
+        esperando.sort((a, b) => conHora(a) - conHora(b));
+        futurosHoy.sort((a, b) => conHora(a) - conHora(b));
+        ayer.sort((a, b) => conHora(a) - conHora(b));
+
+        return [...porSalir, ...yaSalieronHoy, ...esperando, ...futurosHoy, ...ayer];
+    }
+
+    function inicializarDatos() {
+        database.ref('web_kiko/modo_emergencia').on('value', snap => {
+            const activo = snap.val() === true;
+            if (activo) {
+                if (!window.location.pathname.includes('emergencia.html')) {
+                    window.location.replace('emergencia.html?ts=' + Date.now());
+                }
+            }
+        });
+
+        database.ref('web_kiko/modo_navidad').on('value', snap => {
+            aplicarModoNavidad(snap.val() === true);
+        });
+
+        database.ref('ticker').on('value', snap => {
+            const txt = snap.val() || 'BIENVENIDOS A BANCAS KIKO';
+            document.getElementById('marqueeText').innerText = txt;
+            guardarEnCache('ticker', txt);
+        });
+
+        database.ref('configuracion/tiempoPantalla').on('value', snap => {
+            if (snap.val()) tiempoRotacionGlobal = parseInt(snap.val()) * 1000;
+        });
+
+        database.ref('anunciosList').on('value', snap => {
+            ANUNCIOS = [];
+            if (snap.exists()) snap.forEach(child => {
+                const v = child.val();
+                if (v?.activo !== false && v?.url?.trim()) ANUNCIOS.push(v);
+            });
+            guardarEnCache('anuncios', ANUNCIOS);
+            if (adIndex >= ANUNCIOS.length) adIndex = 0;
+        });
+
+        database.ref('web_kiko/logos').on('value', snap => {
+            LOGOS_DINAMICOS = snap.val() || {};
+            if (sistemaIniciado && !enTransmisionVivo) {
+                if (estado === 'grid') scheduleRenderGrid();
+                if (estado === 'featured') scheduleRenderFeatured();
+            }
+        });
+
+        const hoyStr = getFormatDateRD(0);
+        const ayerStr = getFormatDateRD(1);
+
+        database.ref('sorteos_enloteria/resultados').on('value', snap => {
+            const data = snap.val() || {};
+            const proc = procesarSorteosData(data, hoyStr, ayerStr);
+            if (proc.length > 0) {
+                SORTEOS = ordenarSorteosCronologicamente(proc);
+                guardarEnCache('sorteos', SORTEOS);
+            }
+            if (sistemaIniciado && !enTransmisionVivo) {
+                if (estado === 'grid') scheduleRenderGrid();
+                if (estado === 'featured') scheduleRenderFeatured();
+            }
+        });
+
+        database.ref('transmisionVivo').on('value', snap => {
+            if (!sistemaIniciado) return;
+            const live = snap.val();
+            if (live && live.activo === true) {
+                enTransmisionVivo = true;
+                cancelarRotacion();
+                clearInterval(gridTimerInterval);
+                mostrarVista('live');
+                const box = document.getElementById('liveDisplay');
+                const raw = live.url || '';
+                if (esVideoDirecto(raw)) {
+                    box.innerHTML = `<video src="${convertirLinkGitHub(raw)}" autoplay muted playsinline controls style="width:100%;height:100%;object-fit:cover;background:#000;"></video>`;
+                } else {
+                    let embed = raw.replace('watch?v=', 'embed/').replace('youtu.be/', 'youtube.com/embed/');
+                    if (embed.includes('?')) embed = embed.split('?')[0];
+                    box.innerHTML = `<iframe src="${embed}?autoplay=1&mute=1&controls=0&rel=0" allow="autoplay; encrypted-media" style="width:100%;height:100%;border:none;"></iframe>`;
+                }
+            } else if (enTransmisionVivo) {
+                enTransmisionVivo = false;
+                document.getElementById('liveDisplay').innerHTML = '';
+                estado = 'grid'; gridPage = 0;
+                mostrarVista('grid'); renderGrid();
+                programarRotacion(tiempoRotacionGlobal);
+            }
+        });
+    }
+
+    function mostrarVista(nombre) {
+        ['grid', 'featured', 'branding', 'ads', 'live'].forEach(v => {
+            const el = document.getElementById('view-' + v);
+            if (el) el.classList.add('hidden');
+        });
+        const t = document.getElementById('view-' + nombre);
+        if (t) t.classList.remove('hidden');
+    }
+
+    function programarRotacion(ms) {
+        cancelarRotacion();
+        rotationTimer = setTimeout(pasoRotacion, Math.max(1000, ms));
+    }
+    function cancelarRotacion() {
+        if (rotationTimer) { clearTimeout(rotationTimer); rotationTimer = null; }
+    }
+
+    function pasoRotacion() {
+        if (enTransmisionVivo || !sistemaIniciado) return;
+        let nextTime = tiempoRotacionGlobal;
+        const totalPages = Math.max(1, Math.ceil(SORTEOS.length / CARDS_POR_PAGINA));
+
+        if (estado === 'grid' && gridPage < totalPages - 1) {
+            gridPage++;
+            mostrarVista('grid');
+            renderGrid();
+        } else {
+            if (estado === 'grid') {
+                estado = 'featured';
+                mostrarVista('featured');
+                renderFeatured();
+            } else if (estado === 'featured') {
+                estado = 'ad';
+                nextTime = renderAnuncioActual();
+            } else if (estado === 'ad') {
+                estado = 'branding';
+                mostrarVista('branding');
+            } else if (estado === 'branding') {
+                estado = 'grid';
+                gridPage = 0;
+                mostrarVista('grid');
+                renderGrid();
+            }
+        }
+        programarRotacion(nextTime);
+    }
+
+    function renderAnuncioActual() {
+        const activos = ANUNCIOS.filter(ad => ad && ad.activo !== false && ad.url && ad.url.trim());
+        if (activos.length === 0) {
+            estado = 'branding';
+            mostrarVista('branding');
+            return 5000;
+        }
+        if (adIndex >= activos.length) adIndex = 0;
+
+        const ad = activos[adIndex];
+        mostrarVista('ads');
+        const box = document.getElementById('adDisplay');
+        box.innerHTML = '';
+
+        const url = ad.url.trim();
+        const urlP = convertirLinkGitHub(url);
+
+        if (esVideoDirecto(url)) {
+            box.innerHTML = `<video src="${urlP}" autoplay muted playsinline preload="auto" style="width:100%;height:100%;object-fit:cover;background:#000;"></video>`;
+        } else if (url.includes('youtube.com') || url.includes('youtu.be')) {
+            let embed = url.replace('watch?v=', 'embed/').replace('youtu.be/', 'youtube.com/embed/');
+            if (embed.includes('?')) embed = embed.split('?')[0];
+            box.innerHTML = `<iframe src="${embed}?autoplay=1&mute=1&controls=0&rel=0" allow="autoplay; encrypted-media" style="width:100%;height:100%;border:none;" loading="lazy"></iframe>`;
+        } else {
+            box.innerHTML = `<img src="${urlP}" loading="eager" style="width:100%;height:100%;object-fit:cover;background:#000;" alt="Anuncio">`;
+            const img = box.querySelector('img');
+            if (img) img.onerror = () => {
+                box.innerHTML = `<div style="color:white; font-size:60px; font-weight:800;">BANCAS KIKO</div>`;
+            };
+        }
+
+        adIndex++;
+        const t = (parseInt(ad.tiempo) || 15) * 1000;
+        return t;
+    }
+
+    function renderGrid() {
+        clearInterval(gridTimerInterval);
+        const grid = document.getElementById('mainGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        if (SORTEOS.length === 0) {
+            grid.innerHTML = `<div style="grid-column:1/-1; color:white; font-size:32px; font-weight:800; text-align:center; padding:50px;">ESPERANDO DATOS...</div>`;
+            return;
+        }
+        const start = gridPage * CARDS_POR_PAGINA;
+        const items = SORTEOS.slice(start, start + CARDS_POR_PAGINA);
+
+        items.forEach((s) => {
+            const card = document.createElement('div');
+            card.className = `card ${s.isProximo || s.isWaiting ? 'proximo' : ''}`;
+
+            let claseFecha = s.day === 'hoy' ? 'hoy' : 'ayer';
+            let txtFecha = s.day === 'hoy' ? 'HOY' : 'AYER';
+            if (s.fechaReal) txtFecha += ` ${s.fechaReal}`;
+            let boloClass = s.day === 'hoy' ? 'hoy' : 'ayer';
+            let timerHtml = '';
+
+            if (s.isWaiting) {
+                claseFecha = 'proximo-label'; txtFecha = 'ESPERANDO';
+                boloClass = 'esperando';
+                timerHtml = `<div class="card-timer esperando">⏳ ESPERANDO...</div>`;
+            } else if (s.isProximo) {
+                claseFecha = 'proximo-label'; txtFecha = '¡POR SALIR!';
+                boloClass = 'ayer';
+                timerHtml = `<div class="card-timer" id="gridTimer">⏱ ...</div>`;
+            }
+
+            const nums = s.isWaiting ? ['?','?','?'] : (s.nums || ['--','--','--']);
+
+            card.innerHTML = `
+                <div style="text-align:center; width:100%;">
+                    <img class="card-logo" src="${getLogoByNombre(s.nombre)}" onerror="this.src='anguilla.png'">
+                    <div class="card-nombre-hora">
+                        <span class="card-nombre">${s.nombre || 'Anguilla'}</span>
+                        <span class="card-hora-inline">${s.hour}</span>
+                    </div>
+                    <div class="card-fecha ${claseFecha}">${txtFecha}</div>
+                </div>
+                ${timerHtml}
+                <div class="bolos-container">
+                    <div class="bolo-wrapper"><div class="bolo ${boloClass}">${nums[0]}</div><div class="bolo-label">1ro</div></div>
+                    <div class="bolo-wrapper"><div class="bolo ${boloClass}">${nums[1]}</div><div class="bolo-label">2do</div></div>
+                    <div class="bolo-wrapper"><div class="bolo ${boloClass}">${nums[2]}</div><div class="bolo-label">3ro</div></div>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+
+        const prox = items.find(s => s.isProximo);
+        if (prox) iniciarGridTimer(prox.hour);
+    }
+
+    function iniciarGridTimer(hora) {
+        clearInterval(gridTimerInterval);
+        const el = document.getElementById('gridTimer');
+        if (!el) return;
+        const m = hora.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+        if (!m) return;
+        let hS = parseInt(m[1]); const mS = parseInt(m[2]);
+        const ap = m[3].toUpperCase();
+        if (ap === 'PM' && hS !== 12) hS += 12;
+        if (ap === 'AM' && hS === 12) hS = 0;
+
+        gridTimerInterval = setInterval(() => {
+            const rd = getAhoraRD();
+            const ahora = rd.hours * 3600 + rd.minutes * 60 + rd.seconds;
+            const sorteo = hS * 3600 + mS * 60;
+            const diff = sorteo - ahora;
+            if (diff <= 0) {
+                el.innerHTML = `⏳ ESPERANDO...`;
+                el.className = 'card-timer esperando';
+                return;
+            }
+            const mm = Math.floor(diff / 60);
+            const ss = diff % 60;
+            el.innerHTML = `⏱ Faltan ${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+        }, 1000);
+    }
+
+    function generarPanelLateral(id) {
+        const jugados = SORTEOS.filter(s => s.nums?.length > 0);
+        const panel = document.getElementById(id);
+        if (!panel) return SORTEOS[0] || { hour: '--:--', date: 'HOY', nums: null, nombre: '' };
+        if (jugados.length === 0) {
+            panel.innerHTML = '<div style="color:var(--rojo); font-size:22px; font-weight:900; text-align:center;">NO HAY SORTEOS PREVIOS</div>';
+            return SORTEOS[0] || { hour: '--:--', date: 'HOY', nums: null, nombre: '' };
+        }
+        jugados.sort((a, b) => {
+            if (a.day === b.day) return convertirHoraAminutos(b.hour) - convertirHoraAminutos(a.hour);
+            return a.day === 'hoy' ? -1 : 1;
+        });
+        const last = jugados[0];
+        const hist = jugados.slice(1, 6);
+        panel.innerHTML = hist.map((s) => {
+            const boloClass = s.day === 'hoy' ? 'hoy' : 'ayer';
+            let txtFecha = s.date;
+            if (s.fechaReal) txtFecha += ` ${s.fechaReal}`;
+            return `<div class="side-row">
+                <div class="side-left">
+                    <img class="side-logo" src="${getLogoByNombre(s.nombre)}" onerror="this.src='anguilla.png'">
+                    <div class="side-info">
+                        <span class="hora">${s.hour}</span>
+                        <span class="fecha">${s.nombre ? s.nombre + ' · ' : ''}${txtFecha}</span>
+                    </div>
+                </div>
+                <div class="side-bolos">
+                    <div class="side-bolo-wrapper"><div class="side-bolo ${boloClass}">${s.nums[0]}</div><div class="side-bolo-label">1ro</div></div>
+                    <div class="side-bolo-wrapper"><div class="side-bolo ${boloClass}">${s.nums[1]}</div><div class="side-bolo-label">2do</div></div>
+                    <div class="side-bolo-wrapper"><div class="side-bolo ${boloClass}">${s.nums[2]}</div><div class="side-bolo-label">3ro</div></div>
+                </div>
+            </div>`;
+        }).join('');
+        return last;
+    }
+
+    function renderFeatured() {
+        const last = generarPanelLateral('featuredSide');
+        const main = document.getElementById('featuredMain');
+        if (!main) return;
+        const esHoy = last.day === 'hoy';
+        const tieneNumeros = last.nums && last.nums[0] && last.nums[0] !== '--' && last.nums[0] !== '?';
+
+        let txtFechaFeatured = esHoy ? 'HOY' : 'AYER';
+        if (last.fechaReal) txtFechaFeatured += ` ${last.fechaReal}`;
+
+        main.innerHTML = `
+            <img class="dest-logo" src="${getLogoByNombre(last.nombre)}" onerror="this.src='anguilla.png'">
+            <div class="dest-nombre">${last.nombre || 'Anguilla'}</div>
+            <div class="dest-hora-box">${last.hour || '--:--'}</div>
+            <div class="dest-bolos">
+                <div class="dest-bolo-wrapper"><div class="dest-bolo ${tieneNumeros ? 'nuevo' : ''}">${tieneNumeros ? last.nums[0] : '?'}</div><div class="dest-bolo-label">1ro</div></div>
+                <div class="dest-bolo-wrapper"><div class="dest-bolo ${tieneNumeros ? 'nuevo' : ''}">${tieneNumeros ? last.nums[1] : '?'}</div><div class="dest-bolo-label">2do</div></div>
+                <div class="dest-bolo-wrapper"><div class="dest-bolo ${tieneNumeros ? 'nuevo' : ''}">${tieneNumeros ? last.nums[2] : '?'}</div><div class="dest-bolo-label">3ro</div></div>
+            </div>
+            <div class="featured-tag">ÚLTIMO SORTEO · ${txtFechaFeatured}</div>`;
+
+        if (tieneNumeros) {
+            requestAnimationFrame(() => {
+                const bolas = main.querySelectorAll('.dest-bolo.nuevo');
+                bolas.forEach((bola) => {
+                    bola.style.animation = 'none';
+                    bola.offsetHeight;
+                    bola.style.animation = '';
+                });
+            });
+        }
+    }
+
+    function updateDateTime() {
+        const rd = getAhoraRD();
+        const hrs = rd.hours % 12 || 12;
+        document.getElementById('liveClock').innerText =
+            `${hrs}:${String(rd.minutes).padStart(2,'0')}:${String(rd.seconds).padStart(2,'0')} ${rd.hours >= 12 ? 'PM' : 'AM'}`;
+        const dias = ['DOMINGO','LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO'];
+        const meses = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+        const f = new Date(Date.UTC(rd.year, rd.month - 1, rd.day));
+        document.getElementById('currentDay').innerText = `${dias[f.getUTCDay()]} ${rd.day}`;
+        document.getElementById('currentMonth').innerText = `${meses[rd.month - 1]} ${rd.year}`;
+    }
+
+    let wakeLock = null;
+    async function activarWakeLock() {
+        try {
+            if ('wakeLock' in navigator) {
+                wakeLock = await navigator.wakeLock.request('screen');
+                document.addEventListener('visibilitychange', async () => {
+                    if (wakeLock !== null && document.visibilityState === 'visible') {
+                        try { wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+                    }
+                });
+            }
+        } catch {}
+    }
+
+    // ============================================================
+    // ADAPTACIÓN A CUALQUIER PANTALLA — TV 32" optimizada
+    // ============================================================
+    let resizeTimeout = null;
+    function dimensionarPantalla() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const canvas = document.getElementById('canvas-master');
+        if (!canvas) return;
+
+        const scaleW = w / 1920;
+        const scaleH = h / 1080;
+        const scale = Math.min(scaleW, scaleH);
+
+        // Límite seguro: 0.5 a 1.1 (evita gigantismo en TV 4K y evita diminuto en TV pequeña)
+        const scaleFinal = Math.max(0.5, Math.min(1.1, scale));
+
+        canvas.style.width = '1920px';
+        canvas.style.height = '1080px';
+        canvas.style.transform = `translate(-50%, -50%) scale(${scaleFinal})`;
+    }
+
+    function dimensionarPantallaThrottled() {
+        if (resizeTimeout) cancelAnimationFrame(resizeTimeout);
+        resizeTimeout = requestAnimationFrame(dimensionarPantalla);
+    }
+
+    let gridRenderPending = false;
+    function scheduleRenderGrid() {
+        if (gridRenderPending) return;
+        gridRenderPending = true;
+        requestAnimationFrame(() => {
+            gridRenderPending = false;
+            if (estado === 'grid' && sistemaIniciado && !enTransmisionVivo) renderGrid();
+        });
+    }
+    function scheduleRenderFeatured() {
+        if (gridRenderPending) return;
+        gridRenderPending = true;
+        requestAnimationFrame(() => {
+            gridRenderPending = false;
+            if (estado === 'featured' && sistemaIniciado && !enTransmisionVivo) renderFeatured();
+        });
+    }
+
+    const imgObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const img = entry.target;
+                if (img.dataset.src) {
+                    img.src = img.dataset.src;
+                    img.removeAttribute('data-src');
+                }
+                imgObserver.unobserve(img);
+            }
+        });
+    }, { rootMargin: '100px' });
+
+    window.onload = () => {
+        ['nuevologo.png', 'anguilla.png'].forEach(src => {
+            const i = new Image(); i.decoding = 'async'; i.src = src; _cacheImgs.push(i);
+        });
+        setTimeout(() => {
+            ['nuevologo2.png', 'logoreal.png', 'lotekalogo.png'].forEach(src => {
+                const i = new Image(); i.decoding = 'async'; i.src = src; _cacheImgs.push(i);
+            });
+        }, 2000);
+
+        dimensionarPantalla();
+        window.addEventListener('resize', dimensionarPantallaThrottled, { passive: true });
+
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+
+        // Reordenar cada minuto
+        setInterval(() => {
+            if (!sistemaIniciado || enTransmisionVivo) return;
+            if (SORTEOS.length === 0) return;
+            const proc = procesarSorteosData(window._ultimosResultados || {}, getFormatDateRD(0), getFormatDateRD(1));
+            if (proc.length > 0) {
+                SORTEOS = ordenarSorteosCronologicamente(proc);
+                if (estado === 'grid') scheduleRenderGrid();
+                if (estado === 'featured') scheduleRenderFeatured();
+            }
+        }, 60000);
+
+        cargarDesdeCache();
+        inicializarDatos();
+        activarWakeLock();
+
+        setTimeout(() => {
+            const s = document.getElementById('splash-screen');
+            s.style.opacity = '0'; s.style.visibility = 'hidden';
+            sistemaIniciado = true;
+            estado = 'grid'; gridPage = 0; adIndex = 0;
+            mostrarVista('grid'); renderGrid();
+            programarRotacion(tiempoRotacionGlobal);
+        }, 1500);
+    };
+
+    window.scheduleRenderGrid = scheduleRenderGrid;
+    window.scheduleRenderFeatured = scheduleRenderFeatured;
+</script>
+</body>
+</html>
