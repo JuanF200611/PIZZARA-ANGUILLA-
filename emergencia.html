@@ -44,20 +44,25 @@
        BARRA SUPERIOR
        ============================================================ */
     .em-top {
+        width: calc(100% - 24px);
+        margin: 12px 12px 0;
         height: 100px;
         display: flex; align-items: center; justify-content: space-between;
-        padding: 0 24px;
+        padding: 0 40px;
         background: linear-gradient(135deg, rgba(0,26,58,0.98) 0%, rgba(0,15,35,1) 100%);
+        border: 1px solid rgba(232,93,0,0.25);
+        border-radius: 24px;
+        box-shadow: var(--sombra-fuerte);
         border-bottom: 4px solid var(--ang-amarillo);
         flex-shrink: 0;
     }
-    .em-brand { display: flex; align-items: center; gap: 14px; }
+    .em-brand { display: flex; align-items: center; gap: 20px; }
     .em-brand img { height: 78px; object-fit: contain; }
     .em-brand-title { font-size: 28px; font-weight: 900; color: var(--blanco); text-transform: uppercase; letter-spacing: 1px; }
     .em-brand-title span { color: var(--ang-amarillo); }
     .em-brand-slogan { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.75); letter-spacing: 2px; }
 
-    .em-header-right { display: flex; align-items: center; gap: 18px; }
+    .em-header-right { display: flex; align-items: center; gap: 30px; }
     .conexion-indicador {
         width: 44px; height: 44px; display: inline-flex;
         align-items: center; justify-content: center; flex-shrink: 0;
@@ -68,12 +73,13 @@
     .em-clock {
         font-size: 56px; font-weight: 900; color: var(--blanco);
         font-variant-numeric: tabular-nums; letter-spacing: 2px;
-        border-right: 3px solid rgba(255,204,0,0.35); padding-right: 18px;
+        border-right: 3px solid rgba(255,204,0,0.35); padding-right: 30px;
     }
     .em-date { text-align: right; }
     .em-date-day { font-size: 28px; font-weight: 900; color: var(--ang-amarillo); text-transform: uppercase; letter-spacing: 1px; }
     .em-date-month { font-size: 16px; font-weight: 700; color: rgba(255,255,255,0.9); letter-spacing: 1px; }
     .em-badge-emergencia {
+        display: none;
         background: linear-gradient(135deg, var(--ang-naranja), var(--ang-naranja-brillante));
         color: #fff; font-size: 10px; font-weight: 900;
         padding: 5px 11px; border-radius: 16px;
@@ -84,9 +90,12 @@
        CINTA DE ANGUILLAS
        ============================================================ */
     .em-anguilla-ticker {
-        height: 112px;
-        background: linear-gradient(90deg, #001a3a 0%, #002d5a 50%, #001a3a 100%);
+        width: calc(100% - 24px);
+        margin: 8px 12px 0;
+        height: 48px;
+        background: linear-gradient(90deg, var(--ang-naranja), var(--ang-naranja-brillante), var(--ang-naranja));
         border-bottom: 4px solid var(--ang-amarillo);
+        border-radius: 16px;
         overflow: hidden;
         display: flex; align-items: center;
         position: relative;
@@ -95,16 +104,16 @@
     .em-anguilla-ticker::before {
         content: 'ANGUILLA';
         position: absolute; left: 0; top: 0; bottom: 0;
-        width: 124px;
-        background: linear-gradient(135deg, var(--ang-naranja), var(--ang-naranja-brillante));
+        width: 140px;
+        background: var(--ang-naranja);
         display: flex; align-items: center; justify-content: center;
         color: #fff; font-size: 14px; font-weight: 900; letter-spacing: 2px;
         z-index: 5; text-transform: uppercase;
-        border-right: 4px solid var(--ang-amarillo);
+        border-right: 0;
     }
     .em-anguilla-track {
         display: flex; gap: 12px;
-        padding-left: 140px;
+        padding-left: 152px;
         animation: emScroll 140s linear infinite;
         will-change: transform;
     }
@@ -114,32 +123,29 @@
     }
     .em-ang-item {
         display: flex; align-items: center; gap: 8px;
-        background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
-        border: 2px solid var(--ang-amarillo);
-        border-top: 5px solid var(--ang-amarillo);
-        border-radius: 12px;
-        padding: 6px 12px;
+        background: transparent;
+        border: 0;
+        padding: 0 12px;
         flex-shrink: 0;
-        min-height: 88px;
-        box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+        min-height: 0;
     }
     .em-ang-logo {
-        height: 54px; width: 54px; object-fit: contain;
+        height: 34px; width: 42px; object-fit: contain;
     }
     .em-ang-info {
-        display: flex; flex-direction: column; align-items: center; gap: 3px;
+        display: flex; align-items: center; gap: 10px;
     }
     .em-ang-hora {
         font-size: 20px; font-weight: 900; color: var(--blanco);
-        background: linear-gradient(135deg, var(--ang-naranja), var(--ang-naranja-brillante));
+        background: transparent;
         padding: 2px 9px; border-radius: 8px;
         white-space: nowrap; letter-spacing: 0.5px;
     }
     .em-ang-bolas { display: flex; gap: 5px; }
     .em-ang-bola {
-        width: 48px; height: 48px; border-radius: 50%;
+        width: 32px; height: 32px; border-radius: 50%;
         display: flex; align-items: center; justify-content: center;
-        font-size: 24px; font-weight: 900; color: #fff;
+        font-size: 17px; font-weight: 900; color: #fff;
         background: radial-gradient(ellipse at 30% 25%, #60b4ff 0%, #3a9bff 20%, #1a7fff 45%, #003d80 100%);
         border: 2px solid #000;
         text-shadow: 0 1px 2px #000;
@@ -226,7 +232,8 @@
         font-size: 18px; font-weight: 900;
         padding: 6px 22px; border-radius: 24px;
         margin-bottom: 8px;
-        display: inline-block;
+        display: block;
+        width: 100%;
         white-space: nowrap;
     }
     .em-card-fecha.hoy { color: #065f46; background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); }
@@ -241,7 +248,7 @@
     }
     .em-bolo-wrapper {
         display: flex; flex-direction: column; align-items: center;
-        gap: 3px; height: 100%; justify-content: center; min-width: 0;
+        gap: 6px; height: 100%; justify-content: center; min-width: 0;
     }
     .em-bolo {
         width: 135px; height: 135px; border-radius: 50%;
@@ -253,14 +260,12 @@
     .em-bolo.hoy {
         background: radial-gradient(ellipse at 30% 25%, #60b4ff 0%, #3a9bff 20%, #1a7fff 45%, #005ecc 75%, #003d80 100%);
         color: #ffffff;
-        text-shadow: 0 2px 0 #002a5a, 0 3px 5px rgba(0,0,0,0.6);
-        box-shadow: 0 6px 14px rgba(0,0,0,0.5), inset -6px -8px 16px rgba(0,0,0,0.5), inset 6px 8px 16px rgba(255,255,255,0.4);
+        box-shadow: 0 6px 14px rgba(0,0,0,0.5);
     }
     .em-bolo.ayer {
         background: radial-gradient(ellipse at 30% 25%, #ffffff 0%, #f1f5f9 30%, #cbd5e1 70%, #94a3b8 100%);
         color: #0f172a;
-        text-shadow: 0 1px 0 rgba(255,255,255,0.8);
-        box-shadow: 0 6px 14px rgba(0,0,0,0.4), inset -6px -8px 16px rgba(0,0,0,0.2), inset 6px 8px 16px rgba(255,255,255,0.9);
+        box-shadow: 0 6px 14px rgba(0,0,0,0.4);
     }
     .em-bolo.esperando {
         background: radial-gradient(ellipse at 30% 25%, #e2e8f0 0%, #cbd5e1 100%);
@@ -856,7 +861,7 @@
     }
 
     function ajustarEscalaEmergencia() {
-        const escala = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+        const escala = Math.min(window.innerWidth / 1920, window.innerHeight / 1080, 1.6);
         const raiz = document.getElementById('em-root');
         raiz.style.setProperty('--escala-emergencia', escala);
         if (escala > 0) {
