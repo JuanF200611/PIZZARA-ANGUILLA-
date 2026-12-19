@@ -18,6 +18,8 @@
         --blanco: #ffffff;
         --texto-oscuro: #0f172a;
         --negro-borde: #000000;
+        --sombra-suave: 0 4px 20px rgba(0,0,0,0.4);
+        --sombra-fuerte: 0 8px 32px rgba(0,0,0,0.6);
     }
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
 
@@ -25,40 +27,52 @@
         height: 100dvh; width: 100dvw;
         overflow: hidden;
         background: var(--ang-azul-oscuro);
-        background-image:
-            radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0,45,90,0.2) 0%, transparent 50%),
-            radial-gradient(60% 40% at 100% 100%, rgba(232,93,0,0.12) 0%, transparent 50%);
     }
 
-    #em-root { width: 100%; height: 100%; display: flex; flex-direction: column; position: relative; }
+    #em-root {
+        position: absolute;
+        top: 50%; left: 50%;
+        width: 1920px; height: 1080px;
+        transform: translate(-50%, -50%) scale(var(--escala-emergencia, 1));
+        transform-origin: center;
+        display: flex; flex-direction: column;
+        overflow: hidden;
+        background: var(--ang-azul-oscuro);
+    }
 
     /* ============================================================
        BARRA SUPERIOR
        ============================================================ */
     .em-top {
-        height: 76px;
+        height: 100px;
         display: flex; align-items: center; justify-content: space-between;
         padding: 0 24px;
         background: linear-gradient(135deg, rgba(0,26,58,0.98) 0%, rgba(0,15,35,1) 100%);
         border-bottom: 4px solid var(--ang-amarillo);
-        box-shadow: 0 4px 20px rgba(0,0,0,0.6);
         flex-shrink: 0;
     }
     .em-brand { display: flex; align-items: center; gap: 14px; }
-    .em-brand img { height: 54px; object-fit: contain; }
-    .em-brand-title { font-size: 23px; font-weight: 900; color: var(--blanco); text-transform: uppercase; letter-spacing: 1px; }
+    .em-brand img { height: 78px; object-fit: contain; }
+    .em-brand-title { font-size: 28px; font-weight: 900; color: var(--blanco); text-transform: uppercase; letter-spacing: 1px; }
     .em-brand-title span { color: var(--ang-amarillo); }
-    .em-brand-slogan { font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.75); letter-spacing: 2px; }
+    .em-brand-slogan { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.75); letter-spacing: 2px; }
 
     .em-header-right { display: flex; align-items: center; gap: 18px; }
+    .conexion-indicador {
+        width: 44px; height: 44px; display: inline-flex;
+        align-items: center; justify-content: center; flex-shrink: 0;
+        color: #ef4444;
+    }
+    .conexion-indicador.conectado { color: #22c55e; }
+    .conexion-indicador svg { width: 100%; height: 100%; }
     .em-clock {
-        font-size: 40px; font-weight: 900; color: var(--blanco);
+        font-size: 56px; font-weight: 900; color: var(--blanco);
         font-variant-numeric: tabular-nums; letter-spacing: 2px;
         border-right: 3px solid rgba(255,204,0,0.35); padding-right: 18px;
     }
     .em-date { text-align: right; }
-    .em-date-day { font-size: 18px; font-weight: 900; color: var(--ang-amarillo); text-transform: uppercase; letter-spacing: 1px; }
-    .em-date-month { font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.9); letter-spacing: 1px; }
+    .em-date-day { font-size: 28px; font-weight: 900; color: var(--ang-amarillo); text-transform: uppercase; letter-spacing: 1px; }
+    .em-date-month { font-size: 16px; font-weight: 700; color: rgba(255,255,255,0.9); letter-spacing: 1px; }
     .em-badge-emergencia {
         background: linear-gradient(135deg, var(--ang-naranja), var(--ang-naranja-brillante));
         color: #fff; font-size: 10px; font-weight: 900;
@@ -67,7 +81,7 @@
     }
 
     /* ============================================================
-       CINTA DE ANGUILLAS — BARRA AZUL, CUADROS BLANCOS ADENTRO
+       CINTA DE ANGUILLAS
        ============================================================ */
     .em-anguilla-ticker {
         height: 112px;
@@ -87,7 +101,6 @@
         color: #fff; font-size: 14px; font-weight: 900; letter-spacing: 2px;
         z-index: 5; text-transform: uppercase;
         border-right: 4px solid var(--ang-amarillo);
-        box-shadow: 3px 0 12px rgba(0,0,0,0.25);
     }
     .em-anguilla-track {
         display: flex; gap: 12px;
@@ -107,45 +120,40 @@
         border-radius: 12px;
         padding: 6px 12px;
         flex-shrink: 0;
-        min-height: 82px;
-        box-shadow: 0 3px 10px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.6);
+        min-height: 88px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.35);
     }
     .em-ang-logo {
-        height: 48px; width: 48px; object-fit: contain;
-        filter: drop-shadow(0 2px 4px rgba(0,0,0,0.12));
+        height: 54px; width: 54px; object-fit: contain;
     }
     .em-ang-info {
         display: flex; flex-direction: column; align-items: center; gap: 3px;
     }
     .em-ang-hora {
-        font-size: 15px; font-weight: 900; color: var(--blanco);
+        font-size: 20px; font-weight: 900; color: var(--blanco);
         background: linear-gradient(135deg, var(--ang-naranja), var(--ang-naranja-brillante));
         padding: 2px 9px; border-radius: 8px;
         white-space: nowrap; letter-spacing: 0.5px;
-        box-shadow: 0 2px 5px rgba(232,93,0,0.45);
     }
     .em-ang-bolas { display: flex; gap: 5px; }
     .em-ang-bola {
-        width: 40px; height: 40px; border-radius: 50%;
+        width: 48px; height: 48px; border-radius: 50%;
         display: flex; align-items: center; justify-content: center;
-        font-size: 20px; font-weight: 900; color: #fff;
+        font-size: 24px; font-weight: 900; color: #fff;
         background: radial-gradient(ellipse at 30% 25%, #60b4ff 0%, #3a9bff 20%, #1a7fff 45%, #003d80 100%);
         border: 2px solid #000;
         text-shadow: 0 1px 2px #000;
-        box-shadow: 0 3px 8px rgba(0,0,0,0.35), inset -3px -3px 6px rgba(0,0,0,0.45), inset 3px 3px 6px rgba(255,255,255,0.35);
     }
     .em-ang-bola.ayer {
         background: radial-gradient(ellipse at 30% 25%, #ffffff 0%, #f1f5f9 30%, #cbd5e1 70%, #94a3b8 100%);
         color: #0f172a; text-shadow: none;
     }
     .em-ang-bola.esperando {
-        background: radial-gradient(ellipse at 30% 25%, #e2e8f0 0%, #cbd5e1 100%);
-        color: #64748b; border: 2px dashed #94a3b8;
-        box-shadow: none;
+        background: #1e293b; color: #64748b; border: 2px dashed #475569;
     }
 
     /* ============================================================
-       CUERPO — GRID 4 COLUMNAS x 2 FILAS
+       CUERPO — GRID 4x2 AJUSTADO AL ALTO DISPONIBLE
        ============================================================ */
     .em-body-wrap {
         flex: 1;
@@ -157,22 +165,20 @@
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         grid-template-rows: repeat(2, 1fr);
-        gap: 10px;
+        gap: 12px;
         padding: 10px 12px;
         position: absolute;
         inset: 0;
-        opacity: 1;
-        transition: opacity 0.4s ease;
     }
 
     .em-card {
         background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
-        border-radius: 18px;
-        padding: 8px 8px 6px 8px;
+        border-radius: 20px;
+        padding: 12px 12px 10px 12px;
         display: flex; flex-direction: column;
         align-items: center; justify-content: space-between;
-        box-shadow: 0 4px 16px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.5);
-        border-top: 7px solid var(--ang-amarillo);
+        box-shadow: var(--sombra-suave), inset 0 1px 0 rgba(255,255,255,0.5);
+        border-top: 8px solid var(--ang-amarillo);
         position: relative;
         min-height: 0;
         min-width: 0;
@@ -180,7 +186,7 @@
     }
     .em-card.ultimo {
         border-top-color: var(--ang-naranja);
-        box-shadow: 0 4px 16px rgba(0,0,0,0.45), 0 0 24px rgba(232,93,0,0.55), inset 0 1px 0 rgba(255,255,255,0.5);
+        box-shadow: var(--sombra-fuerte), 0 0 24px rgba(232,93,0,0.5), inset 0 1px 0 rgba(255,255,255,0.5);
     }
     .em-card-ultimo-badge {
         position: absolute; top: 0; right: 0;
@@ -188,40 +194,38 @@
         color: #fff; font-size: 10px; font-weight: 900;
         padding: 3px 10px; border-bottom-left-radius: 10px;
         letter-spacing: 1px; text-transform: uppercase;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
         z-index: 2;
     }
 
     .em-card-top { text-align: center; width: 100%; flex-shrink: 0; }
     .em-card-logo {
-        height: 78px; width: auto; max-width: 160px;
+        height: 95px; width: auto; max-width: 210px;
         object-fit: contain; display: block;
         margin: 0 auto 2px auto;
-        filter: drop-shadow(0 2px 6px rgba(0,0,0,0.12));
+        filter: drop-shadow(0 2px 6px rgba(0,0,0,0.15));
     }
     .em-card-nombre-hora {
         display: flex; align-items: center; justify-content: center;
-        gap: 6px; margin-bottom: 3px; width: 100%;
+        gap: 12px; margin-bottom: 6px; width: 100%;
     }
     .em-card-nombre {
-        font-weight: 900; font-size: 18px; color: var(--ang-azul-medio);
+        font-weight: 900; font-size: 28px; color: var(--ang-azul-medio);
         text-transform: uppercase; line-height: 1;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         flex: 0 1 auto; text-align: center;
     }
     .em-card-hora {
-        font-weight: 900; font-size: 17px; color: var(--blanco);
+        font-weight: 900; font-size: 26px; color: var(--blanco);
         background: linear-gradient(135deg, var(--ang-naranja) 0%, var(--ang-naranja-brillante) 100%);
-        padding: 3px 10px; border-radius: 12px;
+        padding: 4px 16px; border-radius: 16px;
         line-height: 1.2; white-space: nowrap;
         box-shadow: 0 2px 6px rgba(232,93,0,0.5);
-        border: 1px solid rgba(0,0,0,0.1);
         flex-shrink: 0;
     }
     .em-card-fecha {
-        font-size: 11px; font-weight: 900;
-        padding: 2px 10px; border-radius: 10px;
-        margin-bottom: 3px;
+        font-size: 18px; font-weight: 900;
+        padding: 6px 22px; border-radius: 24px;
+        margin-bottom: 8px;
         display: inline-block;
         white-space: nowrap;
     }
@@ -229,70 +233,55 @@
     .em-card-fecha.ayer { color: #7c3a00; background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); }
     .em-card-fecha.contando {
         color: #fff; background: linear-gradient(135deg, var(--ang-naranja), var(--ang-naranja-brillante));
-        animation: pulseContador 1.5s ease-in-out infinite;
-    }
-    @keyframes pulseContador {
-        0%,100% { box-shadow: 0 0 8px rgba(232,93,0,0.5); }
-        50% { box-shadow: 0 0 18px rgba(255,123,0,0.95); }
     }
 
     .em-bolos {
         display: flex; justify-content: center; align-items: center;
-        gap: 6px; width: 100%; flex: 1; min-height: 0; overflow: hidden;
+        gap: 16px; width: 100%; flex: 1; min-height: 0; overflow: hidden;
     }
     .em-bolo-wrapper {
         display: flex; flex-direction: column; align-items: center;
-        gap: 2px; height: 100%; justify-content: center; min-width: 0;
+        gap: 3px; height: 100%; justify-content: center; min-width: 0;
     }
     .em-bolo {
-        width: 82px; height: 82px; border-radius: 50%;
+        width: 135px; height: 135px; border-radius: 50%;
         display: flex; align-items: center; justify-content: center;
-        font-weight: 900; font-size: 39px;
-        border: 3px solid var(--negro-borde);
+        font-weight: 900; font-size: 66px;
+        border: 4px solid var(--negro-borde);
         position: relative; flex-shrink: 0;
     }
     .em-bolo.hoy {
         background: radial-gradient(ellipse at 30% 25%, #60b4ff 0%, #3a9bff 20%, #1a7fff 45%, #005ecc 75%, #003d80 100%);
         color: #ffffff;
-        text-shadow: 0 2px 0 #002a5a, 0 4px 6px rgba(0,0,0,0.6);
-        box-shadow: 0 6px 16px rgba(0,0,0,0.45), inset -6px -8px 14px rgba(0,0,0,0.5), inset 6px 8px 14px rgba(255,255,255,0.4);
+        text-shadow: 0 2px 0 #002a5a, 0 3px 5px rgba(0,0,0,0.6);
+        box-shadow: 0 6px 14px rgba(0,0,0,0.5), inset -6px -8px 16px rgba(0,0,0,0.5), inset 6px 8px 16px rgba(255,255,255,0.4);
     }
     .em-bolo.ayer {
         background: radial-gradient(ellipse at 30% 25%, #ffffff 0%, #f1f5f9 30%, #cbd5e1 70%, #94a3b8 100%);
         color: #0f172a;
         text-shadow: 0 1px 0 rgba(255,255,255,0.8);
-        box-shadow: 0 6px 16px rgba(0,0,0,0.4), inset -6px -8px 14px rgba(0,0,0,0.2), inset 6px 8px 14px rgba(255,255,255,0.9);
+        box-shadow: 0 6px 14px rgba(0,0,0,0.4), inset -6px -8px 16px rgba(0,0,0,0.2), inset 6px 8px 16px rgba(255,255,255,0.9);
     }
     .em-bolo.esperando {
         background: radial-gradient(ellipse at 30% 25%, #e2e8f0 0%, #cbd5e1 100%);
-        color: #64748b; font-size: 32px;
+        color: #64748b; font-size: 52px;
         border: 3px dashed #94a3b8;
-        box-shadow: none;
-    }
-    .em-bolo.hoy::after, .em-bolo.ayer::after {
-        content: ''; position: absolute; top: 8%; left: 15%;
-        width: 45%; height: 35%; border-radius: 50%;
-        background: radial-gradient(ellipse at center, rgba(255,255,255,0.65) 0%, transparent 70%);
-        pointer-events: none;
     }
     .em-bolo-label {
-        font-size: 10px; font-weight: 900; color: var(--texto-oscuro);
+        font-size: 13px; font-weight: 900; color: var(--texto-oscuro);
         text-transform: uppercase;
         background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
-        padding: 2px 8px; border-radius: 6px;
+        padding: 3px 12px; border-radius: 8px;
         border: 1px solid rgba(0,0,0,0.1);
     }
 
     /* ============================================================
-       ANUNCIO FULLSCREEN — IGUAL AL DE index.html
+       ANUNCIO — IDÉNTICO AL DE index.html
        ============================================================ */
     .em-ad-overlay {
         position: absolute;
         inset: 0;
         background: var(--ang-azul-oscuro);
-        background-image:
-            radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0,45,90,0.2) 0%, transparent 50%),
-            radial-gradient(60% 40% at 100% 100%, rgba(232,93,0,0.12) 0%, transparent 50%);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -309,17 +298,9 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 8px 32px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05), 0 0 60px rgba(232,93,0,0.15);
+        box-shadow: var(--sombra-fuerte), inset 0 1px 0 rgba(255,255,255,0.05), 0 0 60px rgba(232,93,0,0.15);
         position: relative;
         overflow: hidden;
-    }
-    .em-ad-card-container::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        border-radius: 30px;
-        background: radial-gradient(ellipse at 50% 0%, rgba(232,93,0,0.1) 0%, transparent 60%);
-        pointer-events: none;
     }
     .em-ad-card-container .em-ad-box {
         width: 100%;
@@ -330,16 +311,22 @@
         background: transparent;
         overflow: hidden;
         border-radius: 30px;
+        container-type: inline-size;
     }
     .em-ad-card-container .em-ad-box img,
     .em-ad-card-container .em-ad-box video,
     .em-ad-card-container .em-ad-box iframe {
         width: 100%;
         height: 100%;
-        object-fit: fill;
+        object-fit: cover;
         border-radius: 30px;
         border: none;
         display: block;
+    }
+    .em-ad-card-container .em-ad-box img { object-fit: contain; }
+    .em-ad-card-container .em-ad-box iframe {
+        height: max(100%, 56.25cqw);
+        flex-shrink: 0;
     }
     .em-ad-tag {
         position: absolute;
@@ -362,10 +349,6 @@
         font-size: 22px; font-weight: 700; text-align: center;
         padding: 60px 20px;
     }
-
-    @media (prefers-reduced-motion: reduce) {
-        *, *::before, *::after { animation-duration: 0.01ms !important; }
-    }
 </style>
 </head>
 <body>
@@ -380,6 +363,12 @@
             </div>
         </div>
         <div class="em-header-right">
+            <span id="estadoConexion" class="conexion-indicador" role="img" aria-label="Sin conexión" title="Sin conexión">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M2 8.5a16 16 0 0 1 20 0M5.5 12a10.5 10.5 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/>
+                    <circle cx="12" cy="19" r="1.3" fill="currentColor" stroke="none"/>
+                </svg>
+            </span>
             <div class="em-clock" id="emClock">00:00:00</div>
             <div class="em-date">
                 <div class="em-date-day" id="emDay">...</div>
@@ -405,6 +394,25 @@
     firebase.initializeApp(firebaseConfig);
     const database = firebase.database();
 
+    let conectadoFirebase = false;
+    function actualizarIndicadorConexion() {
+        const indicador = document.getElementById('estadoConexion');
+        const conectado = navigator.onLine && conectadoFirebase;
+        const texto = conectado ? 'Con conexión a Firebase' : 'Sin conexión a Firebase';
+        indicador.classList.toggle('conectado', conectado);
+        indicador.title = texto;
+        indicador.setAttribute('aria-label', texto);
+    }
+    database.ref('.info/connected').on('value', snap => {
+        conectadoFirebase = snap.val() === true;
+        actualizarIndicadorConexion();
+    });
+    window.addEventListener('offline', () => {
+        conectadoFirebase = false;
+        actualizarIndicadorConexion();
+    });
+    window.addEventListener('online', actualizarIndicadorConexion);
+
     let LOGOS_DINAMICOS = {};
     let ANUNCIOS = [];
     let SORTEOS_ANGUILLA = [];
@@ -421,9 +429,6 @@
     const TIEMPO_ANUNCIO = 8000;
     const MINUTOS_AVISO = 10;
 
-    // ============================================================
-    // LOGOS
-    // ============================================================
     const _logoCache = {};
     function normalizar(str) {
         if (!str) return '';
@@ -496,9 +501,6 @@
         return resultado;
     }
 
-    // ============================================================
-    // FECHA / HORA
-    // ============================================================
     function getAhoraRD() {
         const partes = new Intl.DateTimeFormat('en-US', {
             timeZone: 'America/Santo_Domingo',
@@ -537,9 +539,6 @@
         return `${d} ${meses[parseInt(m, 10) - 1]} ${y}`;
     }
 
-    // ============================================================
-    // PROCESAR DATOS
-    // ============================================================
     function procesarTodo(dataResultados) {
         const fechaHoyISO = getFormatDateRD(0);
         const fechaAyerISO = getFormatDateRD(1);
@@ -611,9 +610,6 @@
         SORTEOS_OTRAS = otras;
     }
 
-    // ============================================================
-    // CINTA ANGUILLA
-    // ============================================================
     function renderAnguillaTicker() {
         const track = document.getElementById('emAnguillaTrack');
         if (SORTEOS_ANGUILLA.length === 0) {
@@ -639,9 +635,6 @@
         track.innerHTML = itemsHTML + itemsHTML;
     }
 
-    // ============================================================
-    // TARJETA BLANCA
-    // ============================================================
     function renderLoteriaHTML(s, esUltimo) {
         const boloClass = s.day === 'ayer' ? 'ayer' : 'hoy';
         const nums = s.esperando ? ['?','?','?'] : (s.nums || ['--','--','--']);
@@ -688,17 +681,10 @@
         const start = paginaActual * SORTEOS_POR_PAGINA;
         const items = SORTEOS_OTRAS.slice(start, start + SORTEOS_POR_PAGINA);
 
-        body.style.opacity = '0';
-        setTimeout(() => {
-            body.innerHTML = items.map((s, idx) => renderLoteriaHTML(s, paginaActual === 0 && idx === 0)).join('');
-            body.style.opacity = '1';
-            iniciarContadores();
-        }, 200);
+        body.innerHTML = items.map((s, idx) => renderLoteriaHTML(s, paginaActual === 0 && idx === 0)).join('');
+        iniciarContadores();
     }
 
-    // ============================================================
-    // CONTADORES
-    // ============================================================
     function iniciarContadores() {
         clearInterval(contadorInterval);
         const actualizar = () => {
@@ -722,9 +708,6 @@
         contadorInterval = setInterval(actualizar, 1000);
     }
 
-    // ============================================================
-    // ANUNCIO (AHORA MISMO TAMAÑO QUE EN index.html)
-    // ============================================================
     function renderAnuncioFullscreen() {
         const activos = ANUNCIOS.filter(ad => ad && ad.activo !== false && ad.url && ad.url.trim());
         if (activos.length === 0) { estadoRotacion = 'grupos'; avanzarPagina(); return false; }
@@ -732,38 +715,64 @@
         const ad = activos[adIndexGlobal]; adIndexGlobal++;
         const url = ad.url.trim();
 
-        let contenido = '';
-        if (/\.(mp4|webm|ogg|mov)/i.test(url)) {
-            contenido = `<video src="${url}" autoplay muted playsinline loop style="width:100%;height:100%;object-fit:fill;"></video>`;
-        } else if (url.includes('youtube.com') || url.includes('youtu.be')) {
-            let embed = url.replace('watch?v=', 'embed/').replace('youtu.be/', 'youtube.com/embed/');
-            if (embed.includes('?')) embed = embed.split('?')[0];
-            contenido = `<iframe src="${embed}?autoplay=1&mute=1&controls=0&rel=0" allow="autoplay; encrypted-media" style="width:100%;height:100%;border:none;"></iframe>`;
-        } else {
-            contenido = `<img src="${url}" alt="Anuncio" style="width:100%;height:100%;object-fit:fill;">`;
-        }
-
         const overlay = document.createElement('div');
         overlay.className = 'em-ad-overlay';
         overlay.id = 'emAdOverlay';
-        overlay.innerHTML = `
-            <div class="em-ad-card-container">
-                <div class="em-ad-tag">ANUNCIO</div>
-                <div class="em-ad-box">${contenido}</div>
-            </div>
-        `;
+        overlay.innerHTML = '<div class="em-ad-card-container"><div class="em-ad-tag">ANUNCIO</div><div class="em-ad-box"></div></div>';
+        const box = overlay.querySelector('.em-ad-box');
+        let enlace = url;
+        let video = false;
+        let id = '';
+        try {
+            const u = new URL(url, document.baseURI);
+            const host = u.hostname.toLowerCase().replace(/^www\./, '');
+            if (host === 'youtu.be') id = u.pathname.split('/')[1];
+            else if (['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)) {
+                id = u.searchParams.get('v') || u.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1];
+            }
+            video = /\.(mp4|webm|ogg|ogv|mov|m4v|m3u8|ts)$/i.test(u.pathname) || /\/video\/upload\//i.test(u.pathname);
+            if (host === 'github.com' && u.pathname.includes('/blob/')) {
+                enlace = url.replace('github.com', 'raw.githubusercontent.com').replace('/blob/', '/');
+            }
+        } catch {}
+        let media;
+        if (id && /^[\w-]{11}$/.test(id)) {
+            media = document.createElement('iframe');
+            media.title = 'Anuncio de video';
+            media.allow = 'autoplay; encrypted-media';
+            media.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&controls=0&rel=0&playsinline=1';
+        } else if (video) {
+            media = document.createElement('video');
+            media.autoplay = true;
+            media.muted = true;
+            media.playsInline = true;
+            media.loop = true;
+            media.preload = 'metadata';
+            media.src = enlace;
+        } else {
+            media = document.createElement('img');
+            media.alt = 'Anuncio';
+            media.decoding = 'async';
+            media.src = enlace;
+        }
+        box.appendChild(media);
         document.getElementById('em-root').appendChild(overlay);
+        if (media.tagName === 'VIDEO') media.play().catch(() => {});
         return true;
     }
 
     function cerrarAnuncioFullscreen() {
         const overlay = document.getElementById('emAdOverlay');
-        if (overlay) overlay.remove();
+        if (!overlay) return;
+        const video = overlay.querySelector('video');
+        if (video) {
+            video.pause();
+            video.removeAttribute('src');
+            video.load();
+        }
+        overlay.remove();
     }
 
-    // ============================================================
-    // ROTACIÓN
-    // ============================================================
     function cancelarTimerRotacion() { if (timerRotacion) { clearTimeout(timerRotacion); timerRotacion = null; } }
     function avanzarPagina() {
         const totalPaginas = Math.max(1, Math.ceil(SORTEOS_OTRAS.length / SORTEOS_POR_PAGINA));
@@ -792,9 +801,6 @@
     }
     function programarSiguientePaso() { cancelarTimerRotacion(); timerRotacion = setTimeout(avanzarPagina, TIEMPO_PAGINA); }
 
-    // ============================================================
-    // RELOJ Y FECHA
-    // ============================================================
     function updateClock() {
         const rd = getAhoraRD();
         const h12 = rd.hours % 12 || 12;
@@ -807,11 +813,7 @@
         document.getElementById('emMonth').innerText = `${meses[rd.month - 1]} ${rd.year}`;
     }
 
-    // ============================================================
-    // INIT
-    // ============================================================
     function init() {
-        // 🚨 Firebase decide: si se desactiva el modo emergencia, volver a index
         database.ref('web_kiko/modo_emergencia').on('value', snap => {
             const activo = snap.val() === true;
             if (!activo) {
@@ -853,6 +855,17 @@
         programarSiguientePaso();
     }
 
+    function ajustarEscalaEmergencia() {
+        const escala = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+        const raiz = document.getElementById('em-root');
+        raiz.style.setProperty('--escala-emergencia', escala);
+        if (escala > 0) {
+            raiz.style.width = `${window.innerWidth / escala}px`;
+            raiz.style.height = `${window.innerHeight / escala}px`;
+        }
+    }
+    ajustarEscalaEmergencia();
+    window.addEventListener('resize', ajustarEscalaEmergencia, { passive: true });
     init();
 </script>
 </body>
