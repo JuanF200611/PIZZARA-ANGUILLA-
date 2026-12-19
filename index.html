@@ -462,6 +462,77 @@
     firebase.initializeApp(firebaseConfig);
     const database = firebase.database();
 
+    // Aviso de actualización para las pantallas conectadas.
+    function iniciarAvisoActualizacion() {
+        const ruta = window.location.pathname.replace(/[^/]*$/, '');
+        const clave = 'kiko_version_aplicada:' + ruta;
+        const clavePendiente = 'kiko_actualizacion_pendiente:' + ruta;
+        const leer = (almacen, nombre) => {
+            try { return almacen.getItem(nombre); } catch { return null; }
+        };
+        const guardar = (almacen, nombre, valor) => {
+            try { almacen.setItem(nombre, valor); } catch {}
+        };
+        let aplicada = leer(window.localStorage, clave);
+        let versionEnCurso = null;
+        let temporizador = null;
+
+        function mostrarCarga(version, fin) {
+            window.kikoActualizando = true;
+            versionEnCurso = version;
+            clearInterval(temporizador);
+            let aviso = document.getElementById('kikoAvisoActualizacion');
+            if (!aviso) {
+                aviso = document.createElement('div');
+                aviso.id = 'kikoAvisoActualizacion';
+                aviso.setAttribute('role', 'alertdialog');
+                aviso.setAttribute('aria-label', 'Nueva actualización disponible');
+                aviso.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,15,35,.92);padding:16px;box-sizing:border-box;color:white;font-family:Poppins,Arial,sans-serif;text-align:center;';
+                aviso.innerHTML = '<div style="width:min(560px,100%);box-sizing:border-box;padding:clamp(20px,4vw,48px);background:#00244a;border:2px solid #ffcc00;border-radius:24px;box-shadow:0 12px 40px #0006"><div style="font-size:clamp(22px,3vw,38px);font-weight:900;color:#ffcc00">Nueva actualización disponible</div><p style="margin:14px 0 24px;font-size:clamp(16px,2vw,24px)">Por favor espere mientras se actualiza la pantalla.</p><div id="kikoBarraActualizacion" role="progressbar" aria-label="Progreso de actualización" aria-valuemin="0" aria-valuemax="100" style="height:18px;background:#00152e;border-radius:12px;overflow:hidden"><div id="kikoProgresoActualizacion" style="height:100%;width:0%;background:#ffcc00;border-radius:12px;transition:width .25s linear"></div></div><div id="kikoTiempoActualizacion" style="margin-top:12px;font-size:18px;font-weight:700"></div></div>';
+                document.body.appendChild(aviso);
+            }
+            const actualizar = () => {
+                const restante = Math.max(0, fin - Date.now());
+                const porcentaje = Math.min(100, Math.max(0, Math.floor((1 - restante / 120000) * 100)));
+                const segundos = Math.ceil(restante / 1000);
+                document.getElementById('kikoProgresoActualizacion').style.width = porcentaje + '%';
+                document.getElementById('kikoBarraActualizacion').setAttribute('aria-valuenow', porcentaje);
+                document.getElementById('kikoTiempoActualizacion').textContent = porcentaje + '% · ' + Math.floor(segundos / 60) + ':' + String(segundos % 60).padStart(2, '0');
+                if (restante > 0) return;
+                clearInterval(temporizador);
+                aplicada = version;
+                guardar(window.localStorage, clave, version);
+                try { window.sessionStorage.removeItem(clavePendiente); } catch {}
+                const destino = new URL(window.location.href);
+                destino.searchParams.set('actualizacion', version);
+                window.location.replace(destino.toString());
+            };
+            guardar(window.sessionStorage, clavePendiente, JSON.stringify({ version, fin }));
+            temporizador = setInterval(actualizar, 250);
+            actualizar();
+        }
+
+        database.ref('web_kiko/version').on('value', snap => {
+            if (snap.val() === null || snap.val() === undefined) return;
+            const version = String(snap.val());
+            if (!aplicada) {
+                aplicada = version;
+                guardar(window.localStorage, clave, version);
+                return;
+            }
+            if (version === aplicada || version === versionEnCurso) return;
+            if (Number.isFinite(Number(version)) && Number.isFinite(Number(aplicada)) && Number(version) < Number(aplicada)) return;
+            let fin = Date.now() + 120000;
+            try {
+                const pendiente = JSON.parse(leer(window.sessionStorage, clavePendiente));
+                if (pendiente?.version === version && Number.isFinite(pendiente.fin)) fin = pendiente.fin;
+            } catch {}
+            mostrarCarga(version, fin);
+        });
+    }
+
+    iniciarAvisoActualizacion();
+
     let conectadoFirebase = false;
     function actualizarIndicadorConexion() {
         const indicador = document.getElementById('estadoConexion');
@@ -753,7 +824,7 @@
     function inicializarDatos() {
         database.ref('web_kiko/modo_emergencia').on('value', snap => {
             const activo = snap.val() === true;
-            if (activo) {
+            if (activo && !window.kikoActualizando) {
                 if (!window.location.pathname.includes('emergencia.html')) {
                     window.location.replace('emergencia.html?ts=' + Date.now());
                 }
@@ -1120,10 +1191,10 @@
 
         const scaleW = w / 1920;
         const scaleH = h / 1080;
-        const scaleFinal = Math.min(scaleW, scaleH, 1.6);
+        const scaleFinal = Math.min(scaleW, scaleH);
         if (scaleFinal <= 0) return;
-        canvas.style.width = `${w / scaleFinal}px`;
-        canvas.style.height = `${h / scaleFinal}px`;
+        canvas.style.width = '1920px';
+        canvas.style.height = '1080px';
         canvas.style.transform = `translate(-50%, -50%) scale(${scaleFinal})`;
     }
 

@@ -338,9 +338,9 @@
                     <div class="panel-card" style="border: 1px solid rgba(57, 255, 20, 0.5);">
                         <h2>🚀 Publicar Actualización en Todas las Pizarras</h2>
                         <p style="color:var(--text-muted); font-size:0.78rem; margin-bottom:12px; line-height:1.5;">
-                            Al pulsar este botón, todas las pizarras abiertas verán el aviso de <b>"Actualización disponible"</b>, limpiarán caché y se recargarán automáticamente.
+                            Las pizarras conectadas mostrarán el aviso de actualización durante dos minutos y después se recargarán automáticamente.
                         </p>
-                        <button class="btn btn-success" onclick="forzarActualizacion()" style="padding: 10px 20px;">
+                        <button id="botonActualizacion" class="btn btn-success" onclick="forzarActualizacion()" style="padding: 10px 20px;">
                             🚀 Publicar Actualización
                         </button>
                     </div>
@@ -746,10 +746,14 @@
     // FORZAR ACTUALIZACIÓN EN TODAS LAS PIZARRAS
     // ============================================================
     function forzarActualizacion() {
+        const boton = document.getElementById('botonActualizacion');
+        boton.disabled = true;
+        mostrarFeedback('Enviando aviso de actualización...');
         const nuevaVersion = Date.now();
         database.ref('web_kiko/version').set(nuevaVersion)
-            .then(() => mostrarFeedback('🚀 Actualización publicada en todas las pizarras'))
-            .catch(err => mostrarFeedback('❌ Error: ' + err.message));
+            .then(() => mostrarFeedback('✓ Aviso enviado a las pizarras conectadas'))
+            .catch(err => mostrarFeedback('❌ Error: ' + err.message))
+            .finally(() => { boton.disabled = false; });
     }
 
     // ============================================================
