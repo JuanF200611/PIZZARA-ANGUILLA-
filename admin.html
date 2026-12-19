@@ -173,14 +173,18 @@
             transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s, border-color 0.25s, z-index 0s;
             z-index: 1; cursor: zoom-in;
         }
-        .preview-box:hover {
-            transform: scale(2.5); z-index: 100; border-color: var(--neon-blue);
-            box-shadow: 0 12px 40px rgba(0,240,255,0.4), 0 0 0 3px rgba(0,240,255,0.2);
-        }
+        .preview-box:hover { border-color: var(--neon-blue); }
         .preview-box img, .preview-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
         .preview-box .no-img { font-size: 0.6rem; color: var(--text-muted); text-align: center; padding: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; }
 
-        .ad-fields { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        .ad-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+        .ad-upload-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+        .ad-upload-estado { color: var(--text-muted); font-size: 0.75rem; overflow-wrap: anywhere; }
+        .ad-upload-controls button:disabled { opacity: .6; cursor: wait; }
+        @media (max-width: 540px) {
+            .ad-row-main { flex-direction: column; }
+            .ad-fields { width: 100%; }
+        }
         .form-group { margin-bottom: 0; }
         .form-group label { font-size: 0.7rem; color: var(--text-muted); display: block; margin-bottom: 2px; font-weight: 500; }
 
@@ -831,47 +835,164 @@
         });
     }
 
+    let subidasAnuncios = 0;
+
+    function actualizarVistaAnuncio(item) {
+        const box = item.querySelector('.preview-box');
+        const url = item.querySelector('.ad-url').value.trim();
+        box.replaceChildren();
+        if (!url) {
+            const texto = document.createElement('span');
+            texto.className = 'no-img';
+            texto.textContent = 'Sin vista previa';
+            box.appendChild(texto);
+            return;
+        }
+        let youtube = '';
+        let video = false;
+        try {
+            const enlace = new URL(url, document.baseURI);
+            const host = enlace.hostname.toLowerCase().replace(/^www\./, '');
+            if (host === 'youtu.be') youtube = enlace.pathname.split('/')[1];
+            else if (['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)) {
+                youtube = enlace.searchParams.get('v') || enlace.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1] || '';
+            }
+            video = /\.(mp4|webm|ogg|ogv|mov|m4v|m3u8|ts)$/i.test(enlace.pathname) || /\/video\/upload\//i.test(enlace.pathname);
+        } catch {}
+        let media;
+        if (youtube && /^[\w-]{11}$/.test(youtube)) {
+            media = document.createElement('img');
+            media.src = 'https://i.ytimg.com/vi/' + youtube + '/hqdefault.jpg';
+            media.alt = 'Vista previa de YouTube';
+        } else if (video) {
+            media = document.createElement('video');
+            media.muted = true;
+            media.playsInline = true;
+            media.preload = 'metadata';
+            media.src = url;
+        } else {
+            media = document.createElement('img');
+            media.alt = 'Vista previa del anuncio';
+            media.src = url;
+        }
+        media.addEventListener('error', () => {
+            if (!box.contains(media)) return;
+            box.replaceChildren();
+            const texto = document.createElement('span');
+            texto.className = 'no-img';
+            texto.textContent = 'Vista previa no disponible';
+            box.appendChild(texto);
+        }, { once: true });
+        box.appendChild(media);
+    }
+
+    async function subirArchivoAnuncio(item, archivo) {
+        const boton = item.querySelector('.ad-subir');
+        const estado = item.querySelector('.ad-upload-estado');
+        if (!archivo) return;
+        if (!/^(image|video)\//i.test(archivo.type) && !/\.(jpg|jpeg|png|gif|webp|avif|mp4|webm|mov|m4v|ogg)$/i.test(archivo.name)) {
+            estado.textContent = 'Selecciona una imagen o un video.';
+            return;
+        }
+        boton.disabled = true;
+        subidasAnuncios++;
+        estado.textContent = 'Subiendo 0%...';
+        const tamParte = 6 * 1024 * 1024;
+        const porPartes = archivo.size > 100 * 1024 * 1024;
+        const idCarga = Date.now() + '-' + Math.random().toString(36).slice(2);
+        try {
+            let respuesta;
+            for (let inicio = 0; inicio < archivo.size; inicio += porPartes ? tamParte : archivo.size) {
+                const fin = porPartes ? Math.min(inicio + tamParte, archivo.size) : archivo.size;
+                const datos = new FormData();
+                datos.append('file', archivo.slice(inicio, fin), archivo.name);
+                datos.append('upload_preset', UPLOAD_PRESET);
+                respuesta = await new Promise((resolve, reject) => {
+                    const solicitud = new XMLHttpRequest();
+                    solicitud.open('POST', 'https://api.cloudinary.com/v1_1/' + CLOUD_NAME + '/auto/upload');
+                    if (porPartes) {
+                        solicitud.setRequestHeader('X-Unique-Upload-Id', idCarga);
+                        solicitud.setRequestHeader('Content-Range', 'bytes ' + inicio + '-' + (fin - 1) + '/' + archivo.size);
+                    }
+                    solicitud.upload.addEventListener('progress', evento => {
+                        if (evento.lengthComputable) {
+                            const parte = Math.min(fin - inicio, (fin - inicio) * evento.loaded / evento.total);
+                            estado.textContent = 'Subiendo ' + Math.round((inicio + parte) / archivo.size * 100) + '%...';
+                        }
+                    });
+                    solicitud.addEventListener('load', () => {
+                        try {
+                            const datos = JSON.parse(solicitud.responseText);
+                            if (solicitud.status < 200 || solicitud.status >= 300) {
+                                throw new Error(datos.error?.message || 'Cloudinary rechazó la carga.');
+                            }
+                            resolve(datos);
+                        } catch (error) { reject(error); }
+                    }, { once: true });
+                    solicitud.addEventListener('error', () => reject(new Error('No se pudo conectar con Cloudinary.')), { once: true });
+                    solicitud.addEventListener('abort', () => reject(new Error('Carga cancelada.')), { once: true });
+                    solicitud.send(datos);
+                });
+            }
+            if (!respuesta?.secure_url) throw new Error('Cloudinary no devolvió la URL del archivo.');
+            item.querySelector('.ad-url').value = respuesta.secure_url;
+            actualizarVistaAnuncio(item);
+            estado.textContent = 'Archivo subido. Guarda los anuncios para publicarlo.';
+        } catch (error) {
+            estado.textContent = 'No se pudo subir: ' + error.message;
+        } finally {
+            boton.disabled = false;
+            subidasAnuncios--;
+        }
+    }
+
+
     function renderAnuncioItem(cont, key, ad) {
         const item = document.createElement('div');
         item.className = 'ad-item';
-        const url = ad.url || '';
-        const activo = ad.activo !== false;
-        const tiempo = ad.tiempo || 15;
-        const esVideo = /\.(mp4|webm|ogg|mov)/i.test(url) || url.includes('youtube.com') || url.includes('youtu.be');
-        const previewHtml = !url
-            ? `<div class="no-img"><i class="fas fa-image" style="font-size:18px; margin-bottom:4px;"></i>Sin URL</div>`
-            : (esVideo
-                ? `<video src="${url}" muted autoplay loop playsinline></video>`
-                : `<img src="${url}" alt="Preview">`);
-
+        item.dataset.key = key;
         item.innerHTML = `
             <div class="ad-row-main">
-                <div class="preview-box">${previewHtml}</div>
+                <div class="preview-box" aria-label="Vista previa"></div>
                 <div class="ad-fields">
                     <div class="form-group">
-                        <label>URL de Imagen / Video / YouTube</label>
-                        <input type="url" class="ad-url" value="${url}" placeholder="https://...">
+                        <label>URL de imagen, video o YouTube</label>
+                        <input type="url" class="ad-url" placeholder="https://...">
+                    </div>
+                    <div class="ad-upload-controls">
+                        <button type="button" class="btn btn-primary ad-subir">Subir imagen o video</button>
+                        <input type="file" class="ad-archivo" accept="image/*,video/*" hidden>
+                        <span class="ad-upload-estado" role="status"></span>
                     </div>
                     <div class="flex-wrap">
                         <div class="form-group" style="flex:1; min-width:100px;">
                             <label>Duración (seg)</label>
-                            <input type="number" class="ad-tiempo" value="${tiempo}" min="3" max="120" style="padding:6px 10px; font-size:0.8rem;">
+                            <input type="number" class="ad-tiempo" min="3" max="120" style="padding:6px 10px; font-size:0.8rem;">
                         </div>
                         <label class="switch-container" style="margin-top:16px;">
-                            <div class="switch">
-                                <input type="checkbox" class="ad-activo" ${activo ? 'checked' : ''}>
-                                <span class="slider"></span>
-                            </div>
+                            <div class="switch"><input type="checkbox" class="ad-activo"><span class="slider"></span></div>
                             <span style="font-size:0.75rem;">Activo</span>
                         </label>
-                        <button class="btn btn-danger" onclick="eliminarAnuncio('${key}')" style="padding:6px 10px; font-size:0.75rem; margin-top:16px;">🗑️</button>
+                        <button type="button" class="btn btn-danger ad-eliminar" style="padding:6px 10px; font-size:0.75rem; margin-top:16px;">🗑️</button>
                     </div>
                 </div>
-            </div>
-        `;
-        item.dataset.key = key;
+            </div>`;
+        item.querySelector('.ad-url').value = ad.url || '';
+        item.querySelector('.ad-tiempo').value = ad.tiempo || 15;
+        item.querySelector('.ad-activo').checked = ad.activo !== false;
+        const archivo = item.querySelector('.ad-archivo');
+        item.querySelector('.ad-subir').addEventListener('click', () => archivo.click());
+        archivo.addEventListener('change', () => {
+            const seleccionado = archivo.files[0];
+            archivo.value = '';
+            subirArchivoAnuncio(item, seleccionado);
+        });
+        item.querySelector('.ad-url').addEventListener('change', () => actualizarVistaAnuncio(item));
+        item.querySelector('.ad-eliminar').addEventListener('click', () => eliminarAnuncio(key));
+        actualizarVistaAnuncio(item);
         cont.appendChild(item);
     }
+
 
     function agregarNuevoAnuncioVacio() {
         const newKey = 'ad_' + Date.now();
@@ -888,6 +1009,10 @@
     }
 
     function guardarTodosLosAnuncios() {
+        if (subidasAnuncios > 0) {
+            mostrarFeedback('Espera a que terminen las cargas.');
+            return;
+        }
         const items = document.querySelectorAll('.ad-item');
         const updates = {};
         items.forEach(item => {
@@ -898,7 +1023,9 @@
             const activo = item.querySelector('.ad-activo').checked;
             updates[key] = { url, tiempo, activo };
         });
-        database.ref('anunciosList').update(updates).then(() => mostrarFeedback('✓ Anuncios guardados'));
+        database.ref('anunciosList').update(updates)
+            .then(() => mostrarFeedback('✓ Anuncios guardados'))
+            .catch(err => mostrarFeedback('No se pudieron guardar los anuncios: ' + err.message));
     }
 
     // ============================================================
