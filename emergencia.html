@@ -89,78 +89,50 @@
     /* ============================================================
        CINTA DE ANGUILLAS
        ============================================================ */
-    .em-anguilla-ticker {
+    .em-seccion {
         width: calc(100% - 24px);
         margin: 8px 12px 0;
         height: 48px;
+        display: flex; align-items: center;
+        padding: 0 24px;
         background: linear-gradient(90deg, var(--ang-naranja), var(--ang-naranja-brillante), var(--ang-naranja));
         border-bottom: 4px solid var(--ang-amarillo);
         border-radius: 16px;
-        overflow: hidden;
-        display: flex; align-items: center;
-        position: relative;
+        color: white; font-size: 24px; font-weight: 900;
         flex-shrink: 0;
     }
-    .em-anguilla-ticker::before {
-        content: 'ANGUILLA';
-        position: absolute; left: 0; top: 0; bottom: 0;
-        width: 140px;
-        background: var(--ang-naranja);
-        display: flex; align-items: center; justify-content: center;
-        color: #fff; font-size: 14px; font-weight: 900; letter-spacing: 2px;
-        z-index: 5; text-transform: uppercase;
-        border-right: 0;
+    .em-body.anguilla-tabla {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(3, minmax(0, 1fr));
     }
-    .em-anguilla-track {
-        display: flex; gap: 12px;
-        padding-left: 152px;
-        animation: emScroll 140s linear infinite;
-        will-change: transform;
-    }
-    @keyframes emScroll {
-        0% { transform: translateX(0); }
-        100% { transform: translateX(-50%); }
-    }
-    .em-ang-item {
-        display: flex; align-items: center; gap: 8px;
-        background: transparent;
-        border: 0;
-        padding: 0 12px;
-        flex-shrink: 0;
+    .em-fila-anguilla {
+        display: grid;
+        grid-template-columns: 150px minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+        padding: 16px;
+        background: linear-gradient(145deg, #fff, #f8fafc);
+        border-top: 8px solid var(--ang-amarillo);
+        border-radius: 20px;
         min-height: 0;
+        box-shadow: var(--sombra-suave);
     }
-    .em-ang-logo {
-        height: 34px; width: 42px; object-fit: contain;
+    .em-fila-identidad {
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 12px;
     }
-    .em-ang-info {
-        display: flex; align-items: center; gap: 10px;
+    .em-fila-logo { width: 140px; height: 96px; object-fit: contain; }
+    .em-fila-hora {
+        background: linear-gradient(135deg, var(--ang-naranja), var(--ang-naranja-brillante));
+        border-radius: 16px; padding: 6px 12px;
+        color: white; font-size: 23px; font-weight: 900; white-space: nowrap;
     }
-    .em-ang-hora {
-        font-size: 20px; font-weight: 900; color: var(--blanco);
-        background: transparent;
-        padding: 2px 9px; border-radius: 8px;
-        white-space: nowrap; letter-spacing: 0.5px;
-    }
-    .em-ang-bolas { display: flex; gap: 5px; }
-    .em-ang-bola {
-        width: 32px; height: 32px; border-radius: 50%;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 17px; font-weight: 900; color: #fff;
-        background: radial-gradient(ellipse at 30% 25%, #60b4ff 0%, #3a9bff 20%, #1a7fff 45%, #003d80 100%);
-        border: 2px solid #000;
-        text-shadow: 0 1px 2px #000;
-    }
-    .em-ang-bola.ayer {
-        background: radial-gradient(ellipse at 30% 25%, #ffffff 0%, #f1f5f9 30%, #cbd5e1 70%, #94a3b8 100%);
-        color: #0f172a; text-shadow: none;
-    }
-    .em-ang-bola.esperando {
-        background: #1e293b; color: #64748b; border: 2px dashed #475569;
-    }
-
-    /* ============================================================
-       CUERPO — GRID 4x2 AJUSTADO AL ALTO DISPONIBLE
-       ============================================================ */
+    .em-fila-resultados { display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 0; }
+    .em-fila-fecha { font-size: 17px; font-weight: 900; color: #065f46; }
+    .em-fila-fecha.ayer { color: #7c3a00; }
+    .em-fila-bolos { display: flex; justify-content: center; gap: 8px; width: 100%; }
+    .em-fila-bolo { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+    .em-fila-bolo .em-bolo { width: 108px; height: 108px; font-size: 52px; }
     .em-body-wrap {
         flex: 1;
         position: relative;
@@ -383,9 +355,7 @@
         </div>
     </div>
 
-    <div class="em-anguilla-ticker">
-        <div class="em-anguilla-track" id="emAnguillaTrack"></div>
-    </div>
+    <div class="em-seccion" id="emSeccion">RESULTADOS DE LOTERÍAS</div>
 
     <div class="em-body-wrap">
         <div class="em-body" id="emBody"></div>
@@ -495,12 +465,14 @@
     let SORTEOS_OTRAS = [];
 
     let paginaActual = 0;
+    let paginaAnguillaActual = 0;
     let adIndexGlobal = 0;
     let estadoRotacion = 'grupos';
     let timerRotacion = null;
     let contadorInterval = null;
 
     const SORTEOS_POR_PAGINA = 8;
+    const ANGUILLA_POR_PAGINA = 9;
     const TIEMPO_PAGINA = 12000;
     const TIEMPO_ANUNCIO = 8000;
     const MINUTOS_AVISO = 10;
@@ -656,7 +628,7 @@
                 nombre: g.nombre, hora: g.hora,
                 day: tieneHoy ? 'hoy' : 'ayer',
                 fechaReal: tieneHoy ? formatFechaReal(fechaHoyISO) : formatFechaReal(fechaAyerISO),
-                nums: tieneHoy ? [numsHoy[0]||'', numsHoy[1]||'', numsHoy[2]||'']
+                nums: tieneHoy ? [numsHoy[0] ?? '', numsHoy[1] ?? '', numsHoy[2] ?? '']
                     : (tieneAyer ? [numsAyer[0], numsAyer[1], numsAyer[2]] : null),
                 esperando: !tieneHoy && !tieneAyer,
                 yaSalioHoy, faltan10, minRestantes, minSorteo
@@ -686,29 +658,38 @@
         SORTEOS_OTRAS = otras;
     }
 
-    function renderAnguillaTicker() {
-        const track = document.getElementById('emAnguillaTrack');
-        if (SORTEOS_ANGUILLA.length === 0) {
-            track.innerHTML = '<div class="em-ang-item"><div class="em-ang-hora">ESPERANDO...</div></div>';
+    function renderPaginaAnguillas() {
+        clearInterval(contadorInterval);
+        const body = document.getElementById('emBody');
+        body.classList.add('anguilla-tabla');
+        document.getElementById('emSeccion').textContent = 'ANGUILLA';
+        const total = Math.ceil(SORTEOS_ANGUILLA.length / ANGUILLA_POR_PAGINA);
+        if (!total) {
+            body.innerHTML = '<div class="em-vacio">ESPERANDO RESULTADOS DE ANGUILLA</div>';
             return;
         }
-        const itemsHTML = SORTEOS_ANGUILLA.map(s => {
-            const bolaClass = s.day === 'ayer' ? 'ayer' : '';
-            const bolas = s.nums
-                ? s.nums.map(n => `<div class="em-ang-bola ${bolaClass}">${n}</div>`).join('')
-                : `<div class="em-ang-bola esperando">?</div><div class="em-ang-bola esperando">?</div><div class="em-ang-bola esperando">?</div>`;
-            const logo = getLogoByNombre(s.nombre);
+        if (paginaAnguillaActual >= total) paginaAnguillaActual = 0;
+        const inicio = paginaAnguillaActual * ANGUILLA_POR_PAGINA;
+        body.innerHTML = SORTEOS_ANGUILLA.slice(inicio, inicio + ANGUILLA_POR_PAGINA).map(s => {
+            const numeros = s.nums || ['?', '?', '?'];
+            const clase = s.nums ? (s.day === 'ayer' ? 'ayer' : 'hoy') : 'esperando';
+            const bolos = [0, 1, 2].map(i => `
+                <div class="em-fila-bolo">
+                    <div class="em-bolo ${clase}">${numeros[i] === '' || numeros[i] == null ? '?' : numeros[i]}</div>
+                    <div class="em-bolo-label">${['1ro', '2do', '3ro'][i]}</div>
+                </div>`).join('');
             return `
-                <div class="em-ang-item">
-                    <img class="em-ang-logo" src="${logo}" onerror="this.onerror=null;this.src='anguilla.png'">
-                    <div class="em-ang-info">
-                        <div class="em-ang-hora">${s.hora || '--:--'}</div>
-                        <div class="em-ang-bolas">${bolas}</div>
+                <div class="em-fila-anguilla">
+                    <div class="em-fila-identidad">
+                        <img class="em-fila-logo" src="${getLogoByNombre(s.nombre)}" alt="Anguilla" onerror="this.onerror=null;this.src='anguilla.png'">
+                        <div class="em-fila-hora">${s.hora || '--:--'}</div>
                     </div>
-                </div>
-            `;
+                    <div class="em-fila-resultados">
+                        <div class="em-fila-fecha ${s.day}">${s.nums ? (s.day === 'hoy' ? 'HOY ' : 'AYER ') + s.fechaReal : 'ESPERANDO'}</div>
+                        <div class="em-fila-bolos">${bolos}</div>
+                    </div>
+                </div>`;
         }).join('');
-        track.innerHTML = itemsHTML + itemsHTML;
     }
 
     function renderLoteriaHTML(s, esUltimo) {
@@ -748,6 +729,8 @@
 
     function renderPaginaLoterias() {
         const body = document.getElementById('emBody');
+        body.classList.remove('anguilla-tabla');
+        document.getElementById('emSeccion').textContent = 'RESULTADOS DE LOTERÍAS';
         if (SORTEOS_OTRAS.length === 0) {
             body.innerHTML = `<div class="em-vacio">NO HAY OTRAS LOTERÍAS CON RESULTADOS</div>`;
             return;
@@ -786,7 +769,7 @@
 
     function renderAnuncioFullscreen() {
         const activos = ANUNCIOS.filter(ad => ad && ad.activo !== false && ad.url && ad.url.trim());
-        if (activos.length === 0) { estadoRotacion = 'grupos'; avanzarPagina(); return false; }
+        if (activos.length === 0) return false;
         if (adIndexGlobal >= activos.length) adIndexGlobal = 0;
         const ad = activos[adIndexGlobal]; adIndexGlobal++;
         const url = ad.url.trim();
@@ -850,30 +833,49 @@
     }
 
     function cancelarTimerRotacion() { if (timerRotacion) { clearTimeout(timerRotacion); timerRotacion = null; } }
+    function iniciarCiclo() {
+        paginaActual = 0;
+        paginaAnguillaActual = 0;
+        if (!SORTEOS_OTRAS.length && SORTEOS_ANGUILLA.length) {
+            estadoRotacion = 'anguillas';
+            renderPaginaAnguillas();
+        } else {
+            estadoRotacion = 'grupos';
+            renderPaginaLoterias();
+        }
+        programarSiguientePaso();
+    }
+
     function avanzarPagina() {
-        const totalPaginas = Math.max(1, Math.ceil(SORTEOS_OTRAS.length / SORTEOS_POR_PAGINA));
-        paginaActual++;
-        if (paginaActual >= totalPaginas) {
-            paginaActual = 0;
-            estadoRotacion = 'anuncio';
-            const hayAnuncio = renderAnuncioFullscreen();
-            if (hayAnuncio) {
-                cancelarTimerRotacion();
-                timerRotacion = setTimeout(() => {
-                    cerrarAnuncioFullscreen();
-                    estadoRotacion = 'grupos';
-                    renderPaginaLoterias();
-                    programarSiguientePaso();
-                }, TIEMPO_ANUNCIO);
-            } else {
-                estadoRotacion = 'grupos';
-                renderPaginaLoterias();
-                programarSiguientePaso();
-            }
+        if (estadoRotacion === 'grupos' && (paginaActual + 1) * SORTEOS_POR_PAGINA < SORTEOS_OTRAS.length) {
+            paginaActual++;
+            renderPaginaLoterias();
+            programarSiguientePaso();
             return;
         }
-        renderPaginaLoterias();
-        programarSiguientePaso();
+        if (estadoRotacion === 'grupos' && SORTEOS_ANGUILLA.length) {
+            estadoRotacion = 'anguillas';
+            paginaAnguillaActual = 0;
+            renderPaginaAnguillas();
+            programarSiguientePaso();
+            return;
+        }
+        if (estadoRotacion === 'anguillas' && (paginaAnguillaActual + 1) * ANGUILLA_POR_PAGINA < SORTEOS_ANGUILLA.length) {
+            paginaAnguillaActual++;
+            renderPaginaAnguillas();
+            programarSiguientePaso();
+            return;
+        }
+        estadoRotacion = 'anuncio';
+        if (renderAnuncioFullscreen()) {
+            cancelarTimerRotacion();
+            timerRotacion = setTimeout(() => {
+                cerrarAnuncioFullscreen();
+                iniciarCiclo();
+            }, TIEMPO_ANUNCIO);
+        } else {
+            iniciarCiclo();
+        }
     }
     function programarSiguientePaso() { cancelarTimerRotacion(); timerRotacion = setTimeout(avanzarPagina, TIEMPO_PAGINA); }
 
@@ -900,8 +902,8 @@
         database.ref('web_kiko/logos').on('value', snap => {
             LOGOS_DINAMICOS = snap.val() || {};
             Object.keys(_logoCache).forEach(k => delete _logoCache[k]);
-            renderAnguillaTicker();
             if (estadoRotacion === 'grupos' && !document.getElementById('emAdOverlay')) renderPaginaLoterias();
+            if (estadoRotacion === 'anguillas') renderPaginaAnguillas();
         });
 
         database.ref('web_kiko/modo_navidad').on('value', snap => {
@@ -920,15 +922,20 @@
         database.ref('sorteos_enloteria/resultados').on('value', snap => {
             const data = snap.val() || {};
             procesarTodo(data);
-            renderAnguillaTicker();
-            if (!document.getElementById('emAdOverlay')) renderPaginaLoterias();
+            if (estadoRotacion === 'grupos' && !SORTEOS_OTRAS.length && SORTEOS_ANGUILLA.length) {
+                iniciarCiclo();
+            } else if (estadoRotacion === 'grupos') {
+                renderPaginaLoterias();
+            } else if (estadoRotacion === 'anguillas') {
+                if (!SORTEOS_ANGUILLA.length) iniciarCiclo();
+                else renderPaginaAnguillas();
+            }
         });
 
         updateClock();
         setInterval(updateClock, 1000);
 
-        renderPaginaLoterias();
-        programarSiguientePaso();
+        iniciarCiclo();
     }
 
     function ajustarEscalaEmergencia() {
