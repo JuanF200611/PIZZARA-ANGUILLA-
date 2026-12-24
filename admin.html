@@ -611,6 +611,13 @@
         return String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
     }
 
+    function fechaRankVistaLoterias(fecha) {
+        const meses = { ene:0, feb:1, mar:2, abr:3, may:4, jun:5, jul:6, ago:7, sep:8, oct:9, nov:10, dic:11 };
+        const match = normalizarNombreLoteria(fecha).match(/(\d{1,2})\s+([a-z]{3})[,]?\s+(\d{4})/);
+        if (!match || meses[match[2]] === undefined) return 0;
+        return Date.UTC(Number(match[3]), meses[match[2]], Number(match[1]));
+    }
+
     function claveVistaLoteria(nombre) {
         return normalizarNombreLoteria(nombre).replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'loteria';
     }
@@ -651,8 +658,10 @@
                 const hora = String(item.hora || '').trim();
                 if (!nombre || !hora || normalizarNombreLoteria(nombre).includes('anguilla')) return;
                 const key = claveVistaLoteria(nombre);
-                if (!vistas.has(key)) vistas.set(key, { key, nombre, horarios: new Set() });
-                vistas.get(key).horarios.add(hora);
+                const rank = fechaRankVistaLoterias(item.fecha);
+                const registro = vistas.get(key);
+                if (!registro || rank > registro.rank) vistas.set(key, { key, nombre, rank, fecha: item.fecha || '', horarios: new Set([hora]) });
+                else if (rank === registro.rank) registro.horarios.add(hora);
             });
             catalogoVistaLoterias = [...vistas.values()].map(item => ({ ...item, horarios: [...item.horarios] }))
                 .sort((a, b) => a.nombre.localeCompare(b.nombre));

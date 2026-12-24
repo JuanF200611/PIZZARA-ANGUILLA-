@@ -18,7 +18,7 @@
     .reloj { color:var(--blanco); font-size:42px; font-weight:900; font-variant-numeric:tabular-nums; }
     .mensaje { min-height:78px; max-height:118px; flex-shrink:0; display:flex; justify-content:center; align-items:center; overflow:hidden; padding:10px 28px; border-radius:18px; border-bottom:5px solid var(--amarillo); background:linear-gradient(90deg,var(--naranja),#ff7b00,var(--naranja)); color:#fff; text-align:center; font-size:clamp(24px,2vw,42px); line-height:1.18; font-weight:900; overflow-wrap:anywhere; }
     .encabezado-lista { display:flex; justify-content:space-between; align-items:center; min-height:40px; padding:0 8px; color:#ffdc4c; font-size:20px; font-weight:800; }
-    .rejilla { flex:1; min-height:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(3,minmax(0,1fr)); gap:12px; }
+    .rejilla { flex:1; min-height:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:14px; }
     .tarjeta { min-width:0; min-height:0; padding:12px 18px; display:grid; grid-template-columns:155px minmax(0,1fr); align-items:center; gap:14px; overflow:hidden; border-radius:18px; border-top:8px solid var(--amarillo); background:linear-gradient(145deg,#fff,#f1f5f9); color:var(--azul); box-shadow:0 4px 18px #0005; }
     .identidad { min-width:0; display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; }
     .logo { width:132px; height:86px; object-fit:contain; }
@@ -57,7 +57,7 @@
     const firebaseConfig = { databaseURL:'https://pizarra-loteria-36ba5-default-rtdb.firebaseio.com/' };
     firebase.initializeApp(firebaseConfig);
     const database = firebase.database();
-    const TAMANO_PAGINA = 9;
+    const TAMANO_PAGINA = 6;
     const DURACION_PAGINA = 12000;
     const relojRD = new Intl.DateTimeFormat('en-US', {timeZone:'America/Santo_Domingo',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
     let catalogo = [];
@@ -73,6 +73,12 @@
     }
     function claveLoteria(nombre) {
         return normalizarNombre(nombre).replace(/[^a-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'') || 'loteria';
+    }
+    function fechaRankLoteria(fecha) {
+        const meses={ene:0,feb:1,mar:2,abr:3,may:4,jun:5,jul:6,ago:7,sep:8,oct:9,nov:10,dic:11};
+        const m=normalizarNombre(fecha).match(/(\d{1,2})\s+([a-z]{3})[,]?\s+(\d{4})/);
+        if(!m||meses[m[2]]===undefined)return 0;
+        return Date.UTC(Number(m[3]),meses[m[2]],Number(m[1]));
     }
     function minutosHora(hora) {
         const m=String(hora||'').match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
@@ -214,8 +220,10 @@
             const nombre=String(item.nombre||'').trim(),hora=String(item.hora||'').trim();
             if(!nombre||!hora||normalizarNombre(nombre).includes('anguilla'))return;
             const key=claveLoteria(nombre);
-            if(!lote.has(key))lote.set(key,{key,nombre,horarios:new Set()});
-            lote.get(key).horarios.add(hora);
+            const rank=fechaRankLoteria(item.fecha);
+            const registro=lote.get(key);
+            if(!registro||rank>registro.rank)lote.set(key,{key,nombre,rank,horarios:new Set([hora])});
+            else if(rank===registro.rank)registro.horarios.add(hora);
         });
         catalogo=[...lote.values()].map(item=>({...item,horarios:[...item.horarios]})).sort((a,b)=>{
             const ha=horasDeCierre(a)[0]?.hora||'';
