@@ -831,6 +831,12 @@
             }
         });
 
+        database.ref('web_kiko/vistaLoterias/activo').on('value', snap => {
+            if (snap.val() === true && !window.kikoActualizando && !window.location.pathname.endsWith('/loterias.html')) {
+                window.location.replace('loterias.html?ts=' + Date.now());
+            }
+        });
+
         database.ref('web_kiko/modo_nocturno').on('value', snap => {
             const esNocturno = snap.val() !== false;
             aplicarModoNocturno(esNocturno);

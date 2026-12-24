@@ -181,10 +181,16 @@
         .ad-upload-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
         .ad-upload-estado { color: var(--text-muted); font-size: 0.75rem; overflow-wrap: anywhere; }
         .ad-upload-controls button:disabled { opacity: .6; cursor: wait; }
+        .loterias-admin-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:12px; }
+        .loteria-admin-card { display:flex; flex-direction:column; gap:10px; padding:12px; background:#111729; border:1px solid var(--card-border); border-radius:10px; min-width:0; }
+        .loteria-admin-card strong { overflow-wrap:anywhere; }
+        .loteria-admin-card small { color:var(--text-muted); }
         @media (max-width: 540px) {
             .ad-row-main { flex-direction: column; }
             .ad-fields { width: 100%; }
+            .loterias-admin-grid { grid-template-columns:1fr; }
         }
+        @media (min-width:541px) and (max-width:900px) { .loterias-admin-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
         .form-group { margin-bottom: 0; }
         .form-group label { font-size: 0.7rem; color: var(--text-muted); display: block; margin-bottom: 2px; font-weight: 500; }
 
@@ -302,6 +308,7 @@
     <div class="tabs-menu">
         <button class="tab-btn active" onclick="switchTab('pizarra', this)"><i class="fas fa-tv"></i> Pizarra / Sorteos</button>
         <button class="tab-btn" onclick="switchTab('anuncios', this)"><i class="fas fa-bullhorn"></i> Anuncios</button>
+        <button class="tab-btn" onclick="switchTab('vista-loterias', this)"><i class="fas fa-list-ol"></i> Vista Loterías</button>
         <button class="tab-btn" onclick="switchTab('web', this)"><i class="fas fa-globe"></i> Web Kiko</button>
         <button class="tab-btn" onclick="switchTab('logos', this)"><i class="fas fa-image"></i> Logos Loterías</button>
         <button class="tab-btn" onclick="switchTab('promo', this)"><i class="fas fa-gift"></i> Promo Navidad</button>
@@ -411,6 +418,30 @@
             </div>
             <div id="contenedorAnuncios" style="padding-right: 3px;"></div>
             <button class="btn btn-success btn-block" style="margin-top: 12px; padding: 10px; font-size:0.9rem;" onclick="guardarTodosLosAnuncios()">💾 Guardar Todos los Anuncios</button>
+        </div>
+    </div>
+
+    <div id="tab-vista-loterias" class="tab-content">
+        <div class="panel-card">
+            <h2>📋 Vista de loterías disponibles</h2>
+            <p style="color:var(--text-muted); font-size:0.82rem; line-height:1.5; margin-bottom:16px;">
+                Administra las loterías y sus horarios de cierre. Las Anguillas se muestran en su vista separada.
+            </p>
+            <div class="form-group" style="margin-bottom:12px;">
+                <label for="mensajeVistaLoterias">Mensaje grande en la parte superior</label>
+                <div class="flex-row">
+                    <input type="text" id="mensajeVistaLoterias" maxlength="140" placeholder="Escribe el mensaje que quieres mostrar">
+                    <button class="btn btn-primary" onclick="guardarMensajeVistaLoterias()">Guardar mensaje</button>
+                </div>
+            </div>
+            <div class="flex-wrap" style="gap:8px; margin-bottom:16px;">
+                <button id="botonMostrarVistaLoterias" class="btn btn-success" onclick="cambiarVistaLoterias(true)">Mostrar en todas las pantallas</button>
+                <button id="botonOcultarVistaLoterias" class="btn btn-outline" onclick="cambiarVistaLoterias(false)">Volver a la pizarra</button>
+                <span id="estadoVistaLoterias" class="status-badge status-inactive">Vista apagada</span>
+            </div>
+            <h3 style="margin:12px 0;">Loterías</h3>
+            <p id="resumenVistaLoterias" style="color:var(--text-muted); font-size:0.78rem;">Cargando loterías...</p>
+            <div id="listaDisponibilidadLoterias" class="loterias-admin-grid"></div>
         </div>
     </div>
 
@@ -540,6 +571,9 @@
 
     const CLOUD_NAME = "fvgu3y66";
     const UPLOAD_PRESET = "wjs_preset";
+    const formatoHoraVistaLoterias = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Santo_Domingo', hour: '2-digit', minute: '2-digit', hour12: false
+    });
 
     let listenerAnguillaActual = null;
     let LOGOS_ACTUALES = {};
@@ -548,12 +582,15 @@
 
     let promoSwitchBloqueado = false;
     let promoUltimoClick = 0;
+    let configuracionVistaLoterias = { activo: false, mensaje: '', disponibles: {} };
+    let catalogoVistaLoterias = [];
 
     window.onload = () => {
         document.getElementById('targetDate').value = hoyISO();
         fetchSorteos();
         escucharCintillo();
         escucharAnuncios();
+        escucharVistaLoteriasAdmin();
         escucharEstadoTransmision();
         fetchConfiguracionGlobal();
         escucharWebKiko();
@@ -568,6 +605,105 @@
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         document.getElementById('tab-' + tabId).classList.add('active');
         if(btn) btn.classList.add('active');
+    }
+
+    function normalizarNombreLoteria(nombre) {
+        return String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    }
+
+    function claveVistaLoteria(nombre) {
+        return normalizarNombreLoteria(nombre).replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'loteria';
+    }
+
+    function minutosHoraVista(hora) {
+        const match = String(hora || '').match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+        if (!match) return Infinity;
+        let hour = parseInt(match[1], 10) % 12;
+        if (match[3].toUpperCase() === 'PM') hour += 12;
+        return hour * 60 + parseInt(match[2], 10);
+    }
+
+    function horaCierreSiguiente(horarios) {
+        const partes = formatoHoraVistaLoterias.formatToParts(new Date());
+        const valor = tipo => partes.find(parte => parte.type === tipo)?.value;
+        const actual = (parseInt(valor('hour'), 10) % 24) * 60 + parseInt(valor('minute'), 10);
+        return horarios.map(hora => ({ hora, minuto: minutosHoraVista(hora) }))
+            .filter(item => Number.isFinite(item.minuto))
+            .sort((a, b) => ((a.minuto - actual + 1440) % 1440) - ((b.minuto - actual + 1440) % 1440))[0]?.hora || horarios[0] || '--:--';
+    }
+
+    function escucharVistaLoteriasAdmin() {
+        database.ref('web_kiko/vistaLoterias').on('value', snap => {
+            configuracionVistaLoterias = snap.val() || { activo: false, mensaje: '', disponibles: {} };
+            const mensaje = document.getElementById('mensajeVistaLoterias');
+            if (document.activeElement !== mensaje) mensaje.value = configuracionVistaLoterias.mensaje || '';
+            const activa = configuracionVistaLoterias.activo === true;
+            const estado = document.getElementById('estadoVistaLoterias');
+            estado.textContent = activa ? 'Vista activa' : 'Vista apagada';
+            estado.className = 'status-badge ' + (activa ? 'status-active' : 'status-inactive');
+            renderListaDisponibilidadLoterias();
+        });
+        database.ref('sorteos_enloteria/resultados').on('value', snap => {
+            const vistas = new Map();
+            snap.forEach(child => {
+                const item = child.val() || {};
+                const nombre = String(item.nombre || '').trim();
+                const hora = String(item.hora || '').trim();
+                if (!nombre || !hora || normalizarNombreLoteria(nombre).includes('anguilla')) return;
+                const key = claveVistaLoteria(nombre);
+                if (!vistas.has(key)) vistas.set(key, { key, nombre, horarios: new Set() });
+                vistas.get(key).horarios.add(hora);
+            });
+            catalogoVistaLoterias = [...vistas.values()].map(item => ({ ...item, horarios: [...item.horarios] }))
+                .sort((a, b) => a.nombre.localeCompare(b.nombre));
+            renderListaDisponibilidadLoterias();
+        });
+    }
+
+    function renderListaDisponibilidadLoterias() {
+        const cont = document.getElementById('listaDisponibilidadLoterias');
+        const resumen = document.getElementById('resumenVistaLoterias');
+        cont.replaceChildren();
+        if (!catalogoVistaLoterias.length) {
+            resumen.textContent = 'No encontramos loterías en los resultados disponibles.';
+            return;
+        }
+        const disponibles = configuracionVistaLoterias.disponibles || {};
+        const activas = catalogoVistaLoterias.filter(item => disponibles[item.key] !== false).length;
+        resumen.textContent = catalogoVistaLoterias.length + ' loterías · ' + activas + ' disponibles · Anguilla se administra en su vista separada.';
+        catalogoVistaLoterias.forEach(item => {
+            const disponible = disponibles[item.key] !== false;
+            const card = document.createElement('div');
+            card.className = 'loteria-admin-card';
+            const nombre = document.createElement('strong');
+            nombre.textContent = item.nombre;
+            const hora = document.createElement('small');
+            hora.textContent = 'Próximo cierre ' + horaCierreSiguiente(item.horarios);
+            const boton = document.createElement('button');
+            boton.type = 'button';
+            boton.className = 'btn ' + (disponible ? 'btn-danger' : 'btn-success');
+            boton.textContent = disponible ? 'Marcar no disponible' : 'Marcar disponible';
+            boton.addEventListener('click', () => {
+                database.ref('web_kiko/vistaLoterias/disponibles/' + item.key).set(!disponible)
+                    .then(() => mostrarFeedback(item.nombre + (disponible ? ' marcada no disponible' : ' marcada disponible')))
+                    .catch(error => mostrarFeedback('No se pudo cambiar ' + item.nombre + ': ' + error.message));
+            });
+            card.append(nombre, hora, boton);
+            cont.appendChild(card);
+        });
+    }
+
+    function guardarMensajeVistaLoterias() {
+        const mensaje = document.getElementById('mensajeVistaLoterias').value.trim();
+        database.ref('web_kiko/vistaLoterias/mensaje').set(mensaje)
+            .then(() => mostrarFeedback('✓ Mensaje guardado'))
+            .catch(error => mostrarFeedback('No se pudo guardar: ' + error.message));
+    }
+
+    function cambiarVistaLoterias(activo) {
+        database.ref('web_kiko/vistaLoterias/activo').set(activo)
+            .then(() => mostrarFeedback(activo ? '✓ Vista de loterías activada en las pantallas' : '✓ Pantallas devueltas a la pizarra'))
+            .catch(error => mostrarFeedback('No se pudo cambiar la vista: ' + error.message));
     }
 
     function hoyISO() {

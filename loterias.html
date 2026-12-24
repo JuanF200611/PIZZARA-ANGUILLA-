@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Loterías disponibles | Bancas Kiko</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+    :root { --azul:#00244a; --azul-claro:#004488; --naranja:#e85d00; --amarillo:#ffcc00; --blanco:#fff; }
+    * { box-sizing:border-box; font-family:'Poppins',sans-serif; }
+    html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#00152e; }
+    #vista { position:absolute; left:50%; top:50%; width:1920px; height:1080px; transform:translate(-50%,-50%) scale(var(--escala,1)); transform-origin:center; background:var(--azul); color:var(--blanco); padding:12px; display:flex; flex-direction:column; gap:10px; overflow:hidden; }
+    .cabecera { height:92px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; padding:0 34px; border-bottom:4px solid var(--amarillo); border-radius:22px; background:linear-gradient(135deg,#001a3a,#000d1a); }
+    .marca { display:flex; align-items:center; gap:18px; }
+    .marca img { width:78px; height:78px; object-fit:contain; }
+    .marca-titulo { font-size:30px; font-weight:900; }
+    .marca-sub { color:#d5dfec; font-size:14px; font-weight:600; }
+    .reloj { color:var(--blanco); font-size:42px; font-weight:900; font-variant-numeric:tabular-nums; }
+    .mensaje { min-height:78px; max-height:118px; flex-shrink:0; display:flex; justify-content:center; align-items:center; overflow:hidden; padding:10px 28px; border-radius:18px; border-bottom:5px solid var(--amarillo); background:linear-gradient(90deg,var(--naranja),#ff7b00,var(--naranja)); color:#fff; text-align:center; font-size:clamp(24px,2vw,42px); line-height:1.18; font-weight:900; overflow-wrap:anywhere; }
+    .encabezado-lista { display:flex; justify-content:space-between; align-items:center; min-height:40px; padding:0 8px; color:#ffdc4c; font-size:20px; font-weight:800; }
+    .rejilla { flex:1; min-height:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(3,minmax(0,1fr)); gap:12px; }
+    .tarjeta { min-width:0; min-height:0; padding:12px 18px; display:grid; grid-template-columns:155px minmax(0,1fr); align-items:center; gap:14px; overflow:hidden; border-radius:18px; border-top:8px solid var(--amarillo); background:linear-gradient(145deg,#fff,#f1f5f9); color:var(--azul); box-shadow:0 4px 18px #0005; }
+    .identidad { min-width:0; display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; }
+    .logo { width:132px; height:86px; object-fit:contain; }
+    .logo-texto { width:132px; height:86px; display:flex; align-items:center; justify-content:center; border-radius:14px; background:#e2e8f0; color:var(--azul); font-size:32px; font-weight:900; }
+    .nombre { width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:19px; line-height:1.1; font-weight:900; }
+    .cierre-hora { color:#fff; background:var(--naranja); padding:5px 12px; border-radius:12px; font-size:18px; font-weight:900; white-space:nowrap; }
+    .conteo { min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; }
+    .etiqueta-cierre { color:#52647c; font-size:17px; font-weight:800; }
+    .tiempo { color:#003d80; font-size:38px; line-height:1; font-weight:900; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .tiempo.proximo { color:var(--naranja); }
+    .sin-loterias { grid-column:1/-1; display:flex; align-items:center; justify-content:center; text-align:center; font-size:34px; font-weight:800; color:#dce7f5; }
+    @media (max-width:1400px) {
+        .tarjeta { grid-template-columns:120px minmax(0,1fr); padding:10px; gap:8px; }
+        .logo { width:110px; height:76px; }
+        .nombre { font-size:16px; }
+        .tiempo { font-size:32px; }
+    }
+</style>
+</head>
+<body>
+<main id="vista">
+    <header class="cabecera">
+        <div class="marca">
+            <img id="logoMarca" src="nuevologo.png" alt="Bancas Kiko">
+            <div><div class="marca-titulo">LOTERÍAS DISPONIBLES</div><div class="marca-sub">Horario de cierre y tiempo restante</div></div>
+        </div>
+        <div id="reloj" class="reloj">--:--:--</div>
+    </header>
+    <div id="mensaje" class="mensaje">Cargando mensaje...</div>
+    <div class="encabezado-lista"><span>PRÓXIMOS CIERRES</span><span id="pagina"></span></div>
+    <section id="rejilla" class="rejilla"></section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script>
+    const firebaseConfig = { databaseURL:'https://pizarra-loteria-36ba5-default-rtdb.firebaseio.com/' };
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+    const TAMANO_PAGINA = 9;
+    const DURACION_PAGINA = 12000;
+    const relojRD = new Intl.DateTimeFormat('en-US', {timeZone:'America/Santo_Domingo',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+    let catalogo = [];
+    let disponibles = {};
+    let logos = {};
+    let mensajeActual = '';
+    let paginaActual = 0;
+    let temporizadorPagina;
+    let redirigiendo = false;
+
+    function normalizarNombre(nombre) {
+        return String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+    }
+    function claveLoteria(nombre) {
+        return normalizarNombre(nombre).replace(/[^a-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'') || 'loteria';
+    }
+    function minutosHora(hora) {
+        const m=String(hora||'').match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+        if(!m)return Infinity;
+        let h=parseInt(m[1],10)%12;
+        if(m[3].toUpperCase()==='PM')h+=12;
+        return h*60+parseInt(m[2],10);
+    }
+    function ahoraSegundosRD() {
+        const p=relojRD.formatToParts(new Date());
+        const v=t=>parseInt(p.find(x=>x.type===t)?.value||'0',10);
+        return ((v('hour')%24)*60+v('minute'))*60+v('second');
+    }
+    function horasDeCierre(item) {
+        return item.horarios.map(hora=>({hora,minuto:minutosHora(hora)}))
+            .filter(x=>Number.isFinite(x.minuto))
+            .sort((a,b)=>((a.minuto*60-ahoraSegundosRD()+86400)%86400)-((b.minuto*60-ahoraSegundosRD()+86400)%86400));
+    }
+    function logoLoteria(nombre) {
+        const key=Object.keys(logos).find(k=>normalizarNombre(k)===normalizarNombre(nombre));
+        const raw=key?logos[key]:'';
+        if(typeof raw==='string'&&raw.startsWith('@')) {
+            const alias=normalizarNombre(raw.slice(1));
+            const base=Object.keys(logos).find(k=>normalizarNombre(k)===alias);
+            if(base&&typeof logos[base]==='string'&&!logos[base].startsWith('@'))return logos[base];
+        } else if(typeof raw==='string'&&raw)return raw;
+        const n=normalizarNombre(nombre);
+        if(n.includes('loteka'))return 'lotekalogo.png';
+        if(n.includes('real'))return 'logoreal.png';
+        return null;
+    }
+    function segundosHastaCierre(hora) {
+        const cierre=minutosHora(hora);
+        if(!Number.isFinite(cierre))return null;
+        return (cierre*60-ahoraSegundosRD()+86400)%86400;
+    }
+    function textoTiempo(segundos) {
+        const horas=Math.floor(segundos/3600);
+        const minutos=Math.floor((segundos%3600)/60);
+        const s=segundos%60;
+        return String(horas).padStart(2,'0')+':'+String(minutos).padStart(2,'0')+':'+String(s).padStart(2,'0');
+    }
+    function construirTarjeta(item) {
+        const horarios=horasDeCierre(item);
+        const hora=horarios[0]?.hora||item.horarios[0]||'--:--';
+        const card=document.createElement('article');
+        card.className='tarjeta';
+        const identidad=document.createElement('div');
+        identidad.className='identidad';
+        const fuenteLogo=logoLoteria(item.nombre);
+        let logo;
+        if(fuenteLogo){
+            logo=document.createElement('img');
+            logo.className='logo';logo.alt='Logo '+item.nombre;logo.src=fuenteLogo;
+            logo.onerror=()=>{
+                const insignia=document.createElement('div');
+                insignia.className='logo-texto';
+                insignia.textContent=item.nombre.trim().slice(0,2).toUpperCase();
+                insignia.title=item.nombre;
+                logo.replaceWith(insignia);
+            };
+        }else{
+            logo=document.createElement('div');
+            logo.className='logo-texto';
+            logo.textContent=item.nombre.trim().slice(0,2).toUpperCase();
+            logo.title=item.nombre;
+        }
+        const nombre=document.createElement('div');
+        nombre.className='nombre';nombre.textContent=item.nombre;nombre.title=item.nombre;
+        const cierre=document.createElement('div');
+        cierre.className='cierre-hora';cierre.textContent=hora;
+        identidad.append(logo,nombre,cierre);
+        const conteo=document.createElement('div');conteo.className='conteo';
+        const etiqueta=document.createElement('div');etiqueta.className='etiqueta-cierre';etiqueta.textContent='CIERRA EN';
+        const tiempo=document.createElement('div');tiempo.className='tiempo';
+        tiempo.dataset.hora=hora;
+        conteo.append(etiqueta,tiempo);
+        card.append(identidad,conteo);
+        return card;
+    }
+    function renderizar() {
+        const disponiblesAhora=catalogo.filter(item=>disponibles[item.key]!==false);
+        const total=Math.ceil(disponiblesAhora.length/TAMANO_PAGINA);
+        if(total&&paginaActual>=total)paginaActual=0;
+        const inicio=paginaActual*TAMANO_PAGINA;
+        const rejilla=document.getElementById('rejilla');
+        rejilla.replaceChildren();
+        if(!disponiblesAhora.length){
+            const vacio=document.createElement('div');vacio.className='sin-loterias';
+            vacio.textContent='No hay loterías marcadas como disponibles.';
+            rejilla.appendChild(vacio);
+        }else{
+            disponiblesAhora.slice(inicio,inicio+TAMANO_PAGINA).forEach(item=>rejilla.appendChild(construirTarjeta(item)));
+        }
+        document.getElementById('pagina').textContent=total>1?'Página '+(paginaActual+1)+' de '+total:'';
+    }
+    function actualizarConteos() {
+        const ahora=ahoraSegundosRD();
+        document.querySelectorAll('.tiempo[data-hora]').forEach(el=>{
+            const cierre=minutosHora(el.dataset.hora);
+            if(!Number.isFinite(cierre)){el.textContent='--:--:--';return;}
+            const restante=(cierre*60-ahora+86400)%86400;
+            el.textContent=textoTiempo(restante);
+            el.classList.toggle('proximo',restante<=1800);
+        });
+        const partes=relojRD.formatToParts(new Date());
+        const v=t=>partes.find(x=>x.type===t)?.value;
+        let hora=parseInt(v('hour'),10);if(hora===0)hora=12;else if(hora>12)hora-=12;
+        document.getElementById('reloj').textContent=hora+':'+v('minute')+':'+v('second')+' '+(parseInt(v('hour'),10)>=12?'PM':'AM');
+    }
+    function actualizarEscala() {
+        const escala=Math.min(innerWidth/1920,innerHeight/1080);
+        document.getElementById('vista').style.setProperty('--escala',escala);
+    }
+    function redirigirAlSalir() {
+        if(redirigiendo)return;
+        redirigiendo=true;
+        database.ref('web_kiko/modo_emergencia').once('value').then(snap=>{
+            const ruta=snap.val()===true?'emergencia.html':'index.html';
+            location.replace(ruta+'?ts='+Date.now());
+        }).catch(()=>location.replace('index.html?ts='+Date.now()));
+    }
+    database.ref('web_kiko/vistaLoterias').on('value',snap=>{
+        const config=snap.val()||{};
+        if(config.activo!==true){
+            if(!window.kikoActualizando)redirigirAlSalir();
+            return;
+        }
+        disponibles=config.disponibles||{};
+        const nuevoMensaje=String(config.mensaje||'').trim();
+        document.getElementById('mensaje').textContent=nuevoMensaje||'LOTERÍAS DISPONIBLES · CONTEO AL CIERRE';
+        if(nuevoMensaje!==mensajeActual){mensajeActual=nuevoMensaje;paginaActual=0;}
+        renderizar();
+    });
+    database.ref('sorteos_enloteria/resultados').on('value',snap=>{
+        const lote=new Map();
+        snap.forEach(child=>{
+            const item=child.val()||{};
+            const nombre=String(item.nombre||'').trim(),hora=String(item.hora||'').trim();
+            if(!nombre||!hora||normalizarNombre(nombre).includes('anguilla'))return;
+            const key=claveLoteria(nombre);
+            if(!lote.has(key))lote.set(key,{key,nombre,horarios:new Set()});
+            lote.get(key).horarios.add(hora);
+        });
+        catalogo=[...lote.values()].map(item=>({...item,horarios:[...item.horarios]})).sort((a,b)=>{
+            const ha=horasDeCierre(a)[0]?.hora||'';
+            const hb=horasDeCierre(b)[0]?.hora||'';
+            return (segundosHastaCierre(ha)??86400)-(segundosHastaCierre(hb)??86400);
+        });
+        paginaActual=0;renderizar();
+    });
+    database.ref('web_kiko/logos').on('value',snap=>{logos=snap.val()||{};renderizar();});
+    database.ref('web_kiko/modo_navidad').on('value',snap=>{document.getElementById('logoMarca').src=snap.val()===true?'nuevologo2.png':'nuevologo.png';});
+    window.addEventListener('resize',actualizarEscala,{passive:true});
+    actualizarEscala();
+    setInterval(actualizarConteos,1000);
+    temporizadorPagina=setInterval(()=>{
+        const total=Math.ceil(catalogo.filter(item=>disponibles[item.key]!==false).length/TAMANO_PAGINA);
+        if(total>1){paginaActual=(paginaActual+1)%total;renderizar();}
+    },DURACION_PAGINA);
+</script>
+</body>
+</html>

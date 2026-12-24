@@ -899,6 +899,12 @@
             }
         });
 
+        database.ref('web_kiko/vistaLoterias/activo').on('value', snap => {
+            if (snap.val() === true && !window.kikoActualizando) {
+                window.location.replace('loterias.html?ts=' + Date.now());
+            }
+        });
+
         database.ref('web_kiko/logos').on('value', snap => {
             LOGOS_DINAMICOS = snap.val() || {};
             Object.keys(_logoCache).forEach(k => delete _logoCache[k]);
