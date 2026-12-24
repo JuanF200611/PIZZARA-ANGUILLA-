@@ -141,6 +141,7 @@
     .catalogo-estado { width:max-content; max-width:100%; padding:2px 8px; border-radius:8px; color:#fff; background:#15803d; font-size:13px; line-height:1.2; font-weight:900; }
     .catalogo-estado.no-disponible { background:#dc2626; }
     .catalogo-restante { color:#003d80; font-size:34px; line-height:1; font-weight:900; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .catalogo-restante.sin-cuenta { display:none; }
     .catalogo-restante.proximo { color:var(--ang-naranja); }
     .catalogo-anguilla-card { grid-template-columns:125px minmax(0,1fr); }
     .catalogo-anguilla-card .catalogo-logo { width:120px; height:88px; }
@@ -1033,7 +1034,8 @@
             estadoLoteria.textContent = disponible ? 'DISPONIBLE' : 'NO DISPONIBLE';
             const restante = document.createElement('div');
             restante.className = 'catalogo-restante';
-            restante.dataset.horaCierre = hora;
+            if (disponible) restante.dataset.horaCierre = hora;
+            else restante.classList.add('sin-cuenta');
             datos.append(nombre, cierre, estadoLoteria, restante);
             card.append(imagenCatalogo(item.nombre), datos);
             grid.appendChild(card);

@@ -441,10 +441,12 @@
                 <span id="estadoVistaLoterias" class="status-badge status-inactive">Vista apagada</span>
             </div>
             <h3 style="margin:18px 0 6px;">Descargar imágenes para WhatsApp</h3>
-            <p style="color:var(--text-muted); font-size:0.78rem;">Se crean dos tablas separadas con los horarios actuales y el estado disponible.</p>
+            <p style="color:var(--text-muted); font-size:0.78rem;">Descarga dos imágenes de loterías normales y dos imágenes separadas de Anguilla. Incluyen el logo de Bancas Kiko y los logos de las loterías.</p>
             <div class="export-tablas">
-                <button class="btn btn-primary" onclick="descargarTablaLoterias('normales')">⬇️ Loterías normales</button>
-                <button class="btn btn-primary" onclick="descargarTablaLoterias('anguillas')">⬇️ Anguillas</button>
+                <button class="btn btn-primary" onclick="descargarTablaLoterias('normales', 0)">⬇️ Loterías 1 de 2</button>
+                <button class="btn btn-primary" onclick="descargarTablaLoterias('normales', 1)">⬇️ Loterías 2 de 2</button>
+                <button class="btn btn-outline" onclick="descargarTablaLoterias('anguillas', 0)">⬇️ Anguillas 1 de 2</button>
+                <button class="btn btn-outline" onclick="descargarTablaLoterias('anguillas', 1)">⬇️ Anguillas 2 de 2</button>
             </div>
             <h3 style="margin:12px 0;">Loterías</h3>
             <p id="resumenVistaLoterias" style="color:var(--text-muted); font-size:0.78rem;">Cargando loterías...</p>
@@ -741,22 +743,73 @@
         ctx.fillText(visible, x, y);
     }
 
-    function descargarTablaLoterias(tipo) {
-        const anguillas = tipo === 'anguillas';
-        const elementos = anguillas ? catalogoAnguillasVista : catalogoVistaLoterias;
-        if (!elementos.length) {
-            mostrarFeedback(anguillas ? 'No hay Anguillas para descargar.' : 'No hay loterías para descargar.');
+    function rutaLogoTabla(nombre) {
+        const clave = Object.keys(LOGOS_ACTUALES).find(k => normalizarNombreLoteria(k) === normalizarNombreLoteria(nombre));
+        const valor = clave ? LOGOS_ACTUALES[clave] : '';
+        if (typeof valor === 'string' && valor.startsWith('@')) {
+            const base = normalizarNombreLoteria(valor.slice(1));
+            const alias = Object.keys(LOGOS_ACTUALES).find(k => normalizarNombreLoteria(k) === base);
+            if (alias && typeof LOGOS_ACTUALES[alias] === 'string' && !LOGOS_ACTUALES[alias].startsWith('@')) return LOGOS_ACTUALES[alias];
+        } else if (typeof valor === 'string' && valor) {
+            return valor;
+        }
+        const n = normalizarNombreLoteria(nombre);
+        if (n.includes('loteka')) return 'lotekalogo.png';
+        if (n.includes('real')) return 'logoreal.png';
+        if (n.includes('anguilla')) return 'anguilla.png';
+        return '';
+    }
+
+    function cargarLogoParaTabla(ruta) {
+        if (!ruta) return Promise.resolve(null);
+        return new Promise(resolve => {
+            const imagen = new Image();
+            try {
+                const url = new URL(ruta, document.baseURI);
+                if (url.origin !== window.location.origin) imagen.crossOrigin = 'anonymous';
+            } catch {}
+            imagen.onload = () => resolve(imagen);
+            imagen.onerror = () => resolve(null);
+            imagen.src = ruta;
+        });
+    }
+
+    function dibujarLogoTabla(ctx, nombre, imagen, x, y, ancho, alto) {
+        if (imagen) {
+            const escala = Math.min(ancho / imagen.naturalWidth, alto / imagen.naturalHeight);
+            const w = imagen.naturalWidth * escala;
+            const h = imagen.naturalHeight * escala;
+            ctx.drawImage(imagen, x + (ancho - w) / 2, y + (alto - h) / 2, w, h);
             return;
         }
-        const ancho = 1080;
+        ctx.fillStyle = '#dbeafe';
+        ctx.fillRect(x, y, ancho, alto);
+        ctx.fillStyle = '#002d5a';
+        ctx.font = '900 34px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(nombre || 'L').trim().slice(0, 2).toUpperCase(), x + ancho / 2, y + alto / 2 + 12);
+        ctx.textAlign = 'left';
+    }
+
+    async function descargarTablaLoterias(tipo, pagina = 0) {
+        const anguillas = tipo === 'anguillas';
+        const todos = anguillas ? catalogoAnguillasVista : catalogoVistaLoterias;
+        const mitad = Math.ceil(todos.length / 2);
+        const elementos = pagina === 0 ? todos.slice(0, mitad) : todos.slice(mitad);
+        if (!elementos.length) elementos.push({ nombre: 'No hay más loterías para mostrar', horarios: [], hora: '', fecha: '', numeros: null });
+        mostrarFeedback('Preparando imagen de ' + (anguillas ? 'Anguillas' : 'loterías') + '...');
+        const ancho = 1200;
         const columnas = 2;
         const margen = 42;
         const separacion = 18;
         const anchoTarjeta = (ancho - margen * 2 - separacion) / columnas;
-        const altoTarjeta = anguillas ? 170 : 132;
+        const altoTarjeta = anguillas ? 180 : 146;
         const filas = Math.ceil(elementos.length / columnas);
-        const altoCabecera = anguillas ? 250 : 280;
+        const altoCabecera = 280;
         const alto = altoCabecera + filas * (altoTarjeta + separacion) + 92;
+        const marcas = new Map();
+        const rutas = [...new Set(['nuevologo.png', ...elementos.map(item => rutaLogoTabla(item.nombre)).filter(Boolean)])];
+        await Promise.all(rutas.map(async ruta => marcas.set(ruta, await cargarLogoParaTabla(ruta))));
         const canvas = document.createElement('canvas');
         canvas.width = ancho;
         canvas.height = alto;
@@ -770,16 +823,21 @@
         ctx.fillRect(0, 0, ancho, alto);
         ctx.fillStyle = '#ffcc00';
         ctx.fillRect(0, 0, ancho, 14);
+        dibujarLogoTabla(ctx, 'Bancas Kiko', marcas.get('nuevologo.png'), ancho / 2 - 62, 24, 124, 92);
         ctx.textAlign = 'center';
         ctx.fillStyle = '#ffffff';
         ctx.font = '900 42px Arial';
-        ctx.fillText(anguillas ? 'ANGUILLA' : 'LOTERÍAS', ancho / 2, 83);
+        ctx.fillText(anguillas ? 'ANGUILLA' : 'LOTERÍAS', ancho / 2, 151);
         ctx.font = '700 24px Arial';
         ctx.fillStyle = '#dbeafe';
-        ctx.fillText(anguillas ? 'HORARIOS Y ÚLTIMOS RESULTADOS' : 'HORARIOS DE CIERRE Y DISPONIBILIDAD', ancho / 2, 125);
+        ctx.fillText(anguillas ? 'HORARIOS Y ÚLTIMOS RESULTADOS' : 'HORARIOS DE CIERRE Y DISPONIBILIDAD', ancho / 2, 194);
         if (!anguillas && configuracionVistaLoterias.mensaje) {
-            dibujarTextoTabla(ctx, configuracionVistaLoterias.mensaje, ancho / 2, 177, ancho - 90, '800 23px Arial', '#ffdc4c');
+            dibujarTextoTabla(ctx, configuracionVistaLoterias.mensaje, ancho / 2, 228, ancho - 100, '800 22px Arial', '#ffdc4c');
         }
+        ctx.textAlign = 'right';
+        ctx.font = '700 18px Arial';
+        ctx.fillStyle = '#ffdc4c';
+        ctx.fillText('IMAGEN ' + (pagina + 1) + ' DE 2', ancho - 48, 258);
         ctx.textAlign = 'left';
 
         elementos.forEach((item, indice) => {
@@ -791,32 +849,35 @@
             ctx.fillRect(x, y, anchoTarjeta, altoTarjeta);
             ctx.fillStyle = '#ffcc00';
             ctx.fillRect(x, y, 9, altoTarjeta);
+            dibujarLogoTabla(ctx, item.nombre, marcas.get(rutaLogoTabla(item.nombre)), x + 15, y + 25, 82, altoTarjeta - 50);
             const nombre = String(item.nombre || 'Lotería');
-            dibujarTextoTabla(ctx, nombre, x + 24, y + 38, anchoTarjeta - 48, '900 25px Arial', '#002d5a');
+            const datosX = x + 112;
+            const maxDatos = anchoTarjeta - 132;
+            dibujarTextoTabla(ctx, nombre, datosX, y + 38, maxDatos, '900 25px Arial', '#002d5a');
 
             if (anguillas) {
                 ctx.font = '800 20px Arial';
                 ctx.fillStyle = '#e85d00';
-                ctx.fillText('CIERRE ' + (item.hora || '--:--'), x + 24, y + 72);
+                ctx.fillText('CIERRE ' + (item.hora || '--:--'), datosX, y + 72);
                 ctx.font = '700 16px Arial';
                 ctx.fillStyle = '#64748b';
-                ctx.fillText(item.fecha || 'Horario registrado', x + 24, y + 101);
+                ctx.fillText(item.fecha || 'Horario registrado', datosX, y + 101);
                 const n = item.numeros || {};
                 const nums = [n[0] ?? '?', n[1] ?? '?', n[2] ?? '?'].join('    ');
                 ctx.font = '900 25px Arial';
                 ctx.fillStyle = '#003d80';
-                ctx.fillText(nums, x + 24, y + 143);
+                ctx.fillText(nums, datosX, y + 151);
             } else {
                 const disponible = (configuracionVistaLoterias.disponibles || {})[item.key] !== false;
                 ctx.font = '800 19px Arial';
                 ctx.fillStyle = '#e85d00';
-                ctx.fillText('PRÓXIMO CIERRE ' + horaCierreSiguiente(item.horarios), x + 24, y + 76);
+                dibujarTextoTabla(ctx, 'PRÓXIMO CIERRE ' + horaCierreSiguiente(item.horarios), datosX, y + 76, maxDatos, '800 19px Arial', '#e85d00');
                 const chip = disponible ? '#15803d' : '#dc2626';
                 ctx.fillStyle = chip;
-                ctx.fillRect(x + 24, y + 91, disponible ? 170 : 215, 28);
+                ctx.fillRect(datosX, y + 95, disponible ? 170 : 215, 28);
                 ctx.font = '900 15px Arial';
                 ctx.fillStyle = '#ffffff';
-                ctx.fillText(disponible ? 'DISPONIBLE' : 'NO DISPONIBLE', x + 35, y + 111);
+                ctx.fillText(disponible ? 'DISPONIBLE' : 'NO DISPONIBLE', datosX + 11, y + 115);
             }
         });
 
@@ -832,10 +893,10 @@
             const enlace = document.createElement('a');
             const fecha = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santo_Domingo' }).format(new Date());
             enlace.href = URL.createObjectURL(blob);
-            enlace.download = (anguillas ? 'anguillas-' : 'loterias-disponibilidad-') + fecha + '.png';
+            enlace.download = (anguillas ? 'anguillas-' : 'loterias-disponibilidad-') + (pagina + 1) + '-de-2-' + fecha + '.png';
             enlace.click();
             setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
-            mostrarFeedback(anguillas ? '✓ Imagen de Anguillas descargada' : '✓ Imagen de loterías descargada');
+            mostrarFeedback(anguillas ? '✓ Imagen ' + (pagina + 1) + ' de Anguillas descargada' : '✓ Imagen ' + (pagina + 1) + ' de loterías descargada');
         }, 'image/png');
     }
 
