@@ -185,6 +185,7 @@
         .loteria-admin-card { display:flex; flex-direction:column; gap:10px; padding:12px; background:#111729; border:1px solid var(--card-border); border-radius:10px; min-width:0; }
         .loteria-admin-card strong { overflow-wrap:anywhere; }
         .loteria-admin-card small { color:var(--text-muted); }
+        .export-tablas { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
         @media (max-width: 540px) {
             .ad-row-main { flex-direction: column; }
             .ad-fields { width: 100%; }
@@ -439,6 +440,12 @@
                 <button id="botonOcultarVistaLoterias" class="btn btn-outline" onclick="cambiarVistaLoterias(false)">Quitar de la rotación</button>
                 <span id="estadoVistaLoterias" class="status-badge status-inactive">Vista apagada</span>
             </div>
+            <h3 style="margin:18px 0 6px;">Descargar imágenes para WhatsApp</h3>
+            <p style="color:var(--text-muted); font-size:0.78rem;">Se crean dos tablas separadas con los horarios actuales y el estado disponible.</p>
+            <div class="export-tablas">
+                <button class="btn btn-primary" onclick="descargarTablaLoterias('normales')">⬇️ Loterías normales</button>
+                <button class="btn btn-primary" onclick="descargarTablaLoterias('anguillas')">⬇️ Anguillas</button>
+            </div>
             <h3 style="margin:12px 0;">Loterías</h3>
             <p id="resumenVistaLoterias" style="color:var(--text-muted); font-size:0.78rem;">Cargando loterías...</p>
             <div id="listaDisponibilidadLoterias" class="loterias-admin-grid"></div>
@@ -582,8 +589,9 @@
 
     let promoSwitchBloqueado = false;
     let promoUltimoClick = 0;
-    let configuracionVistaLoterias = { activo: false, mensaje: '', disponibles: {} };
+    let configuracionVistaLoterias = { activo: true, mensaje: '', disponibles: {} };
     let catalogoVistaLoterias = [];
+    let catalogoAnguillasVista = [];
 
     window.onload = () => {
         document.getElementById('targetDate').value = hoyISO();
@@ -652,19 +660,29 @@
         });
         database.ref('sorteos_enloteria/resultados').on('value', snap => {
             const vistas = new Map();
+            const anguillas = new Map();
             snap.forEach(child => {
                 const item = child.val() || {};
                 const nombre = String(item.nombre || '').trim();
                 const hora = String(item.hora || '').trim();
-                if (!nombre || !hora || normalizarNombreLoteria(nombre).includes('anguilla')) return;
-                const key = claveVistaLoteria(nombre);
+                if (!nombre || !hora) return;
                 const rank = fechaRankVistaLoterias(item.fecha);
+                if (normalizarNombreLoteria(nombre).includes('anguilla')) {
+                    const key = claveVistaLoteria(nombre) + '_' + normalizarNombreLoteria(hora).replace(/[^a-z0-9_-]+/g, '_');
+                    const actual = anguillas.get(key);
+                    if (!actual || rank > actual.rank) {
+                        anguillas.set(key, { key, nombre, hora, rank, fecha: item.fecha || '', numeros: item.numeros || null });
+                    }
+                    return;
+                }
+                const key = claveVistaLoteria(nombre);
                 const registro = vistas.get(key);
                 if (!registro || rank > registro.rank) vistas.set(key, { key, nombre, rank, fecha: item.fecha || '', horarios: new Set([hora]) });
                 else if (rank === registro.rank) registro.horarios.add(hora);
             });
             catalogoVistaLoterias = [...vistas.values()].map(item => ({ ...item, horarios: [...item.horarios] }))
                 .sort((a, b) => a.nombre.localeCompare(b.nombre));
+            catalogoAnguillasVista = [...anguillas.values()].sort((a, b) => minutosHoraVista(a.hora) - minutosHoraVista(b.hora));
             renderListaDisponibilidadLoterias();
         });
     }
@@ -713,6 +731,112 @@
         database.ref('web_kiko/vistaLoterias/activo').set(activo)
             .then(() => mostrarFeedback(activo ? '✓ Vista de loterías activada en las pantallas' : '✓ Pantallas devueltas a la pizarra'))
             .catch(error => mostrarFeedback('No se pudo cambiar la vista: ' + error.message));
+    }
+
+    function dibujarTextoTabla(ctx, texto, x, y, maximo, font, color) {
+        let visible = String(texto || '');
+        ctx.font = font;
+        while (visible.length > 2 && ctx.measureText(visible).width > maximo) visible = visible.slice(0, -2).trimEnd() + '…';
+        ctx.fillStyle = color;
+        ctx.fillText(visible, x, y);
+    }
+
+    function descargarTablaLoterias(tipo) {
+        const anguillas = tipo === 'anguillas';
+        const elementos = anguillas ? catalogoAnguillasVista : catalogoVistaLoterias;
+        if (!elementos.length) {
+            mostrarFeedback(anguillas ? 'No hay Anguillas para descargar.' : 'No hay loterías para descargar.');
+            return;
+        }
+        const ancho = 1080;
+        const columnas = 2;
+        const margen = 42;
+        const separacion = 18;
+        const anchoTarjeta = (ancho - margen * 2 - separacion) / columnas;
+        const altoTarjeta = anguillas ? 170 : 132;
+        const filas = Math.ceil(elementos.length / columnas);
+        const altoCabecera = anguillas ? 250 : 280;
+        const alto = altoCabecera + filas * (altoTarjeta + separacion) + 92;
+        const canvas = document.createElement('canvas');
+        canvas.width = ancho;
+        canvas.height = alto;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+            mostrarFeedback('No se pudo crear la imagen.');
+            return;
+        }
+
+        ctx.fillStyle = '#00244a';
+        ctx.fillRect(0, 0, ancho, alto);
+        ctx.fillStyle = '#ffcc00';
+        ctx.fillRect(0, 0, ancho, 14);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 42px Arial';
+        ctx.fillText(anguillas ? 'ANGUILLA' : 'LOTERÍAS', ancho / 2, 83);
+        ctx.font = '700 24px Arial';
+        ctx.fillStyle = '#dbeafe';
+        ctx.fillText(anguillas ? 'HORARIOS Y ÚLTIMOS RESULTADOS' : 'HORARIOS DE CIERRE Y DISPONIBILIDAD', ancho / 2, 125);
+        if (!anguillas && configuracionVistaLoterias.mensaje) {
+            dibujarTextoTabla(ctx, configuracionVistaLoterias.mensaje, ancho / 2, 177, ancho - 90, '800 23px Arial', '#ffdc4c');
+        }
+        ctx.textAlign = 'left';
+
+        elementos.forEach((item, indice) => {
+            const columna = indice % columnas;
+            const fila = Math.floor(indice / columnas);
+            const x = margen + columna * (anchoTarjeta + separacion);
+            const y = altoCabecera + fila * (altoTarjeta + separacion);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(x, y, anchoTarjeta, altoTarjeta);
+            ctx.fillStyle = '#ffcc00';
+            ctx.fillRect(x, y, 9, altoTarjeta);
+            const nombre = String(item.nombre || 'Lotería');
+            dibujarTextoTabla(ctx, nombre, x + 24, y + 38, anchoTarjeta - 48, '900 25px Arial', '#002d5a');
+
+            if (anguillas) {
+                ctx.font = '800 20px Arial';
+                ctx.fillStyle = '#e85d00';
+                ctx.fillText('CIERRE ' + (item.hora || '--:--'), x + 24, y + 72);
+                ctx.font = '700 16px Arial';
+                ctx.fillStyle = '#64748b';
+                ctx.fillText(item.fecha || 'Horario registrado', x + 24, y + 101);
+                const n = item.numeros || {};
+                const nums = [n[0] ?? '?', n[1] ?? '?', n[2] ?? '?'].join('    ');
+                ctx.font = '900 25px Arial';
+                ctx.fillStyle = '#003d80';
+                ctx.fillText(nums, x + 24, y + 143);
+            } else {
+                const disponible = (configuracionVistaLoterias.disponibles || {})[item.key] !== false;
+                ctx.font = '800 19px Arial';
+                ctx.fillStyle = '#e85d00';
+                ctx.fillText('PRÓXIMO CIERRE ' + horaCierreSiguiente(item.horarios), x + 24, y + 76);
+                const chip = disponible ? '#15803d' : '#dc2626';
+                ctx.fillStyle = chip;
+                ctx.fillRect(x + 24, y + 91, disponible ? 170 : 215, 28);
+                ctx.font = '900 15px Arial';
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText(disponible ? 'DISPONIBLE' : 'NO DISPONIBLE', x + 35, y + 111);
+            }
+        });
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 16px Arial';
+        ctx.fillText('BANCAS KIKO · ' + new Date().toLocaleDateString('es-DO', { timeZone: 'America/Santo_Domingo' }), ancho / 2, alto - 36);
+        canvas.toBlob(blob => {
+            if (!blob) {
+                mostrarFeedback('El navegador no pudo generar la imagen.');
+                return;
+            }
+            const enlace = document.createElement('a');
+            const fecha = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santo_Domingo' }).format(new Date());
+            enlace.href = URL.createObjectURL(blob);
+            enlace.download = (anguillas ? 'anguillas-' : 'loterias-disponibilidad-') + fecha + '.png';
+            enlace.click();
+            setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
+            mostrarFeedback(anguillas ? '✓ Imagen de Anguillas descargada' : '✓ Imagen de loterías descargada');
+        }, 'image/png');
     }
 
     function hoyISO() {

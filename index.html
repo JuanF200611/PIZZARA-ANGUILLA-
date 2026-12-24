@@ -132,11 +132,14 @@
         background:linear-gradient(145deg,#fff,#f2f5f9); border-top:7px solid var(--ang-amarillo);
         border-radius:16px; box-shadow:var(--sombra-suave); color:var(--ang-azul-medio);
     }
+    .catalogo-loteria-card.no-disponible { border-top-color:#dc2626; background:linear-gradient(145deg,#fff,#fee2e2); }
     .catalogo-logo { width:96px; height:82px; object-fit:contain; }
     .catalogo-logo-texto { width:80px; height:72px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:#e2e8f0; color:var(--ang-azul-medio); font-size:28px; font-weight:900; }
     .catalogo-datos { min-width:0; display:flex; flex-direction:column; justify-content:center; gap:5px; }
     .catalogo-nombre { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:23px; line-height:1.1; font-weight:900; }
     .catalogo-cierre { color:#fff; background:var(--ang-naranja); width:max-content; max-width:100%; padding:3px 10px; border-radius:10px; font-size:17px; font-weight:900; white-space:nowrap; }
+    .catalogo-estado { width:max-content; max-width:100%; padding:2px 8px; border-radius:8px; color:#fff; background:#15803d; font-size:13px; line-height:1.2; font-weight:900; }
+    .catalogo-estado.no-disponible { background:#dc2626; }
     .catalogo-restante { color:#003d80; font-size:34px; line-height:1; font-weight:900; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .catalogo-restante.proximo { color:var(--ang-naranja); }
     .catalogo-anguilla-card { grid-template-columns:125px minmax(0,1fr); }
@@ -947,6 +950,9 @@
         }));
         const ahora = segundosActualesCatalogo();
         const ordenar = (a, b) => {
+            const inactivaA = LOTERIAS_DISPONIBLES[a.key] === false ? 1 : 0;
+            const inactivaB = LOTERIAS_DISPONIBLES[b.key] === false ? 1 : 0;
+            if (inactivaA !== inactivaB) return inactivaA - inactivaB;
             const ha = minutoHoraCatalogo(horaCierreCatalogo(a.horarios, ahora));
             const hb = minutoHoraCatalogo(horaCierreCatalogo(b.horarios, ahora));
             return ((ha * 60 - ahora + 86400) % 86400) - ((hb * 60 - ahora + 86400) % 86400);
@@ -989,7 +995,7 @@
     }
 
     function renderCatalogoLoterias() {
-        const lista = catalogoDisponible(CATALOGO_LOTERIAS);
+        const lista = CATALOGO_LOTERIAS;
         const total = Math.max(1, Math.ceil(lista.length / LOTERIAS_POR_PAGINA));
         if (paginaCatalogoLoterias >= total) paginaCatalogoLoterias = 0;
         const inicio = paginaCatalogoLoterias * LOTERIAS_POR_PAGINA;
@@ -1010,8 +1016,9 @@
         const ahora = segundosActualesCatalogo();
         items.forEach(item => {
             const hora = horaCierreCatalogo(item.horarios, ahora);
+            const disponible = LOTERIAS_DISPONIBLES[item.key] !== false;
             const card = document.createElement('article');
-            card.className = 'catalogo-loteria-card';
+            card.className = 'catalogo-loteria-card' + (disponible ? '' : ' no-disponible');
             const datos = document.createElement('div');
             datos.className = 'catalogo-datos';
             const nombre = document.createElement('div');
@@ -1021,10 +1028,13 @@
             const cierre = document.createElement('div');
             cierre.className = 'catalogo-cierre';
             cierre.textContent = 'CIERRE ' + hora;
+            const estadoLoteria = document.createElement('div');
+            estadoLoteria.className = 'catalogo-estado' + (disponible ? '' : ' no-disponible');
+            estadoLoteria.textContent = disponible ? 'DISPONIBLE' : 'NO DISPONIBLE';
             const restante = document.createElement('div');
             restante.className = 'catalogo-restante';
             restante.dataset.horaCierre = hora;
-            datos.append(nombre, cierre, restante);
+            datos.append(nombre, cierre, estadoLoteria, restante);
             card.append(imagenCatalogo(item.nombre), datos);
             grid.appendChild(card);
         });
@@ -1230,7 +1240,7 @@
             mostrarVista('featured');
             renderFeatured();
         } else if (estado === 'featured') {
-            const hayLoterias = catalogoDisponible(CATALOGO_LOTERIAS).length > 0;
+            const hayLoterias = CATALOGO_LOTERIAS.length > 0;
             const hayAnguillas = catalogoDisponible(CATALOGO_ANGUILLAS).length > 0;
             if (VISTA_LOTERIAS_ACTIVA && hayLoterias) {
                 estado = 'loterias';
@@ -1247,7 +1257,7 @@
                 nextTime = renderAnuncioActual();
             }
         } else if (estado === 'loterias') {
-            const paginas = Math.max(1, Math.ceil(catalogoDisponible(CATALOGO_LOTERIAS).length / LOTERIAS_POR_PAGINA));
+            const paginas = Math.max(1, Math.ceil(CATALOGO_LOTERIAS.length / LOTERIAS_POR_PAGINA));
             if (paginaCatalogoLoterias < paginas - 1) {
                 paginaCatalogoLoterias++;
                 renderCatalogoLoterias();
