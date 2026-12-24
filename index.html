@@ -106,7 +106,7 @@
     }
     @keyframes marquee { 0% { transform: translate3d(0,0,0); } 100% { transform: translate3d(-100%,0,0); } }
 
-    #view-grid, #view-featured, #view-ads, #view-live {
+    #view-grid, #view-featured, #view-loterias, #view-anguillas, #view-ads, #view-live {
         flex: 1;
         display: flex;
         align-items: center;
@@ -114,8 +114,40 @@
         position: relative;
         overflow: hidden;
     }
-    #view-grid, #view-featured { padding: 10px 12px; display: block; }
+    #view-grid, #view-featured, #view-loterias, #view-anguillas { padding: 10px 12px; display: block; }
     #view-ads, #view-live { padding: 12px; }
+    .catalogo-panel { width:100%; height:100%; display:flex; flex-direction:column; gap:10px; }
+    .catalogo-mensaje {
+        min-height:62px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+        padding:8px 24px; border-radius:16px; border-bottom:4px solid var(--ang-amarillo);
+        background:linear-gradient(90deg,var(--ang-naranja),var(--ang-naranja-brillante),var(--ang-naranja));
+        color:#fff; text-align:center; font-size:34px; line-height:1.1; font-weight:900;
+        overflow:hidden; overflow-wrap:anywhere;
+    }
+    .catalogo-etiqueta { display:flex; justify-content:space-between; align-items:center; min-height:30px; padding:0 8px; color:var(--ang-amarillo); font-size:18px; font-weight:900; }
+    .catalogo-grid { flex:1; min-height:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .catalogo-loteria-card {
+        min-width:0; min-height:0; display:grid; grid-template-columns:100px minmax(0,1fr);
+        align-items:center; gap:12px; padding:10px 14px; overflow:hidden;
+        background:linear-gradient(145deg,#fff,#f2f5f9); border-top:7px solid var(--ang-amarillo);
+        border-radius:16px; box-shadow:var(--sombra-suave); color:var(--ang-azul-medio);
+    }
+    .catalogo-logo { width:96px; height:82px; object-fit:contain; }
+    .catalogo-logo-texto { width:80px; height:72px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:#e2e8f0; color:var(--ang-azul-medio); font-size:28px; font-weight:900; }
+    .catalogo-datos { min-width:0; display:flex; flex-direction:column; justify-content:center; gap:5px; }
+    .catalogo-nombre { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:23px; line-height:1.1; font-weight:900; }
+    .catalogo-cierre { color:#fff; background:var(--ang-naranja); width:max-content; max-width:100%; padding:3px 10px; border-radius:10px; font-size:17px; font-weight:900; white-space:nowrap; }
+    .catalogo-restante { color:#003d80; font-size:34px; line-height:1; font-weight:900; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .catalogo-restante.proximo { color:var(--ang-naranja); }
+    .catalogo-anguilla-card { grid-template-columns:125px minmax(0,1fr); }
+    .catalogo-anguilla-card .catalogo-logo { width:120px; height:88px; }
+    .catalogo-anguilla-datos { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; min-width:0; }
+    .catalogo-anguilla-fecha { color:#475569; font-size:16px; font-weight:900; }
+    .catalogo-anguilla-bolos { display:flex; justify-content:center; gap:7px; }
+    .catalogo-anguilla-bolo { display:flex; flex-direction:column; align-items:center; gap:4px; }
+    .catalogo-anguilla-bolo .bolo { width:92px; height:92px; font-size:44px; }
+    .catalogo-anguilla-bolo .bolo-label { font-size:11px; padding:2px 8px; }
+    .catalogo-vacio { grid-column:1/-1; display:flex; align-items:center; justify-content:center; color:#fff; font-size:30px; font-weight:800; text-align:center; }
 
     .hidden { display: none !important; }
 
@@ -434,6 +466,22 @@
         </div>
     </div>
 
+    <div id="view-loterias" class="hidden">
+        <div class="catalogo-panel">
+            <div id="mensajeLoteriasPantalla" class="catalogo-mensaje"></div>
+            <div class="catalogo-etiqueta"><span>PRÓXIMOS CIERRES</span><span id="paginaLoteriasPantalla"></span></div>
+            <div id="gridLoteriasPantalla" class="catalogo-grid"></div>
+        </div>
+    </div>
+
+    <div id="view-anguillas" class="hidden">
+        <div class="catalogo-panel">
+            <div class="catalogo-mensaje">ANGUILLA · HORARIOS Y RESULTADOS</div>
+            <div class="catalogo-etiqueta"><span>PRÓXIMOS SORTEOS</span><span id="paginaAnguillasPantalla"></span></div>
+            <div id="gridAnguillasPantalla" class="catalogo-grid"></div>
+        </div>
+    </div>
+
     <div id="view-branding">
         <img src="nuevologo.png" id="brandingLogo" class="branding-logo" alt="Bancas Kiko">
         <div class="branding-title">Bancas <span>Kiko</span></div>
@@ -556,9 +604,16 @@
     let ANUNCIOS = [];
     let modoNavidad = false;
     let LOGOS_DINAMICOS = {};
+    let CATALOGO_LOTERIAS = [];
+    let CATALOGO_ANGUILLAS = [];
+    let LOTERIAS_DISPONIBLES = {};
+    let MENSAJE_LOTERIAS = '';
+    let VISTA_LOTERIAS_ACTIVA = false;
 
     let estado = 'grid';
     let gridPage = 0;
+    let paginaCatalogoLoterias = 0;
+    let paginaCatalogoAnguillas = 0;
     let adIndex = 0;
     let rotationTimer = null;
     let gridTimerInterval = null;
@@ -567,6 +622,11 @@
     let tiempoRotacionGlobal = 15000;
 
     const CARDS_POR_PAGINA = 8;
+    const LOTERIAS_POR_PAGINA = 15;
+    const ANGUILLA_CARDS_POR_PAGINA = 9;
+    const formatoHoraCatalogoRD = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Santo_Domingo', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+    });
 
     // ============================================================
     // MODO NOCTURNO / CLARO
@@ -821,6 +881,212 @@
         return resultado;
     }
 
+    function normalizarNombreCatalogo(nombre) {
+        return String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    }
+
+    function claveNombreCatalogo(nombre) {
+        return normalizarNombreCatalogo(nombre).replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'loteria';
+    }
+
+    function fechaRankCatalogo(fecha) {
+        const meses = { ene:0, feb:1, mar:2, abr:3, may:4, jun:5, jul:6, ago:7, sep:8, oct:9, nov:10, dic:11 };
+        const m = normalizarNombreCatalogo(fecha).match(/(\d{1,2})\s+([a-z]{3})[,]?\s+(\d{4})/);
+        if (!m || meses[m[2]] === undefined) return 0;
+        return Date.UTC(Number(m[3]), meses[m[2]], Number(m[1]));
+    }
+
+    function segundosActualesCatalogo() {
+        const partes = formatoHoraCatalogoRD.formatToParts(new Date());
+        const valor = tipo => parseInt(partes.find(p => p.type === tipo)?.value || '0', 10);
+        return ((valor('hour') % 24) * 60 + valor('minute')) * 60 + valor('second');
+    }
+
+    function minutoHoraCatalogo(hora) {
+        const m = String(hora || '').match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+        if (!m) return Infinity;
+        let h = parseInt(m[1], 10) % 12;
+        if (m[3].toUpperCase() === 'PM') h += 12;
+        return h * 60 + parseInt(m[2], 10);
+    }
+
+    function horaCierreCatalogo(horarios, ahoraSegundos = segundosActualesCatalogo()) {
+        return horarios.map(hora => ({ hora, minutos: minutoHoraCatalogo(hora) }))
+            .filter(item => Number.isFinite(item.minutos))
+            .sort((a, b) => ((a.minutos * 60 - ahoraSegundos + 86400) % 86400) - ((b.minutos * 60 - ahoraSegundos + 86400) % 86400))[0]?.hora
+            || horarios[0] || '--:--';
+    }
+
+    function actualizarCatalogosLoterias(data) {
+        const generales = new Map();
+        const anguillas = new Map();
+        Object.values(data || {}).forEach(item => {
+            const nombre = String(item?.nombre || '').trim();
+            const hora = String(item?.hora || '').trim();
+            if (!nombre || !hora) return;
+            const esAnguilla = normalizarNombreCatalogo(nombre).includes('anguilla');
+            const destino = esAnguilla ? anguillas : generales;
+            const key = esAnguilla
+                ? claveNombreCatalogo(nombre) + '_' + normalizarNombreCatalogo(hora).replace(/[^a-z0-9_-]+/g, '_')
+                : claveNombreCatalogo(nombre);
+            const rank = fechaRankCatalogo(item.fecha);
+            const actual = destino.get(key);
+            if (!actual || rank > actual.rank) {
+                destino.set(key, { key, nombre, rank, fecha: item.fecha || '', horarios: new Set([hora]), numeros: item.numeros || null });
+            } else if (rank === actual.rank) {
+                actual.horarios.add(hora);
+                if (item.numeros) actual.numeros = item.numeros;
+            }
+        });
+        const fechaHoy = fechaRankCatalogo(fechaISOaFormatoDB(getFormatDateRD(0)));
+        CATALOGO_LOTERIAS = [...generales.values()].map(item => ({ ...item, horarios: [...item.horarios] }));
+        CATALOGO_ANGUILLAS = [...anguillas.values()].map(item => ({
+            ...item, horarios: [...item.horarios],
+            nums: item.numeros ? [item.numeros[0] ?? '?', item.numeros[1] ?? '?', item.numeros[2] ?? '?'] : null,
+            day: item.rank === fechaHoy ? 'hoy' : 'ayer'
+        }));
+        const ahora = segundosActualesCatalogo();
+        const ordenar = (a, b) => {
+            const ha = minutoHoraCatalogo(horaCierreCatalogo(a.horarios, ahora));
+            const hb = minutoHoraCatalogo(horaCierreCatalogo(b.horarios, ahora));
+            return ((ha * 60 - ahora + 86400) % 86400) - ((hb * 60 - ahora + 86400) % 86400);
+        };
+        CATALOGO_LOTERIAS.sort(ordenar);
+        CATALOGO_ANGUILLAS.sort(ordenar);
+    }
+
+    function imagenCatalogo(nombre) {
+        const img = document.createElement('img');
+        img.className = 'catalogo-logo';
+        img.alt = 'Logo ' + nombre;
+        img.src = getLogoByNombre(nombre);
+        img.onerror = () => {
+            const iniciales = document.createElement('div');
+            iniciales.className = 'catalogo-logo-texto';
+            iniciales.textContent = nombre.trim().slice(0, 2).toUpperCase();
+            img.replaceWith(iniciales);
+        };
+        return img;
+    }
+
+    function actualizarConteosCatalogo() {
+        if (estado !== 'loterias' && estado !== 'anguillas') return;
+        const ahora = segundosActualesCatalogo();
+        document.querySelectorAll('[data-hora-cierre]').forEach(el => {
+            const cierre = minutoHoraCatalogo(el.dataset.horaCierre);
+            if (!Number.isFinite(cierre)) { el.textContent = '--:--:--'; return; }
+            const restante = (cierre * 60 - ahora + 86400) % 86400;
+            const h = Math.floor(restante / 3600);
+            const m = Math.floor((restante % 3600) / 60);
+            const s = restante % 60;
+            el.textContent = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+            el.classList.toggle('proximo', restante <= 1800);
+        });
+    }
+
+    function catalogoDisponible(catalogo) {
+        return catalogo.filter(item => LOTERIAS_DISPONIBLES[item.key] !== false);
+    }
+
+    function renderCatalogoLoterias() {
+        const lista = catalogoDisponible(CATALOGO_LOTERIAS);
+        const total = Math.max(1, Math.ceil(lista.length / LOTERIAS_POR_PAGINA));
+        if (paginaCatalogoLoterias >= total) paginaCatalogoLoterias = 0;
+        const inicio = paginaCatalogoLoterias * LOTERIAS_POR_PAGINA;
+        const items = lista.slice(inicio, inicio + LOTERIAS_POR_PAGINA);
+        const grid = document.getElementById('gridLoteriasPantalla');
+        grid.style.gridTemplateRows = 'repeat(' + Math.max(1, Math.ceil(items.length / 3)) + ', minmax(0, 1fr))';
+        document.getElementById('mensajeLoteriasPantalla').textContent = MENSAJE_LOTERIAS || 'LOTERÍAS DISPONIBLES · CONTEO AL CIERRE';
+        document.getElementById('paginaLoteriasPantalla').textContent = total > 1
+            ? 'PÁGINA ' + (paginaCatalogoLoterias + 1) + ' DE ' + total : '';
+        grid.replaceChildren();
+        if (!items.length) {
+            const vacio = document.createElement('div');
+            vacio.className = 'catalogo-vacio';
+            vacio.textContent = 'No hay otras loterías marcadas como disponibles.';
+            grid.appendChild(vacio);
+            return;
+        }
+        const ahora = segundosActualesCatalogo();
+        items.forEach(item => {
+            const hora = horaCierreCatalogo(item.horarios, ahora);
+            const card = document.createElement('article');
+            card.className = 'catalogo-loteria-card';
+            const datos = document.createElement('div');
+            datos.className = 'catalogo-datos';
+            const nombre = document.createElement('div');
+            nombre.className = 'catalogo-nombre';
+            nombre.textContent = item.nombre;
+            nombre.title = item.nombre;
+            const cierre = document.createElement('div');
+            cierre.className = 'catalogo-cierre';
+            cierre.textContent = 'CIERRE ' + hora;
+            const restante = document.createElement('div');
+            restante.className = 'catalogo-restante';
+            restante.dataset.horaCierre = hora;
+            datos.append(nombre, cierre, restante);
+            card.append(imagenCatalogo(item.nombre), datos);
+            grid.appendChild(card);
+        });
+        actualizarConteosCatalogo();
+    }
+
+    function renderCatalogoAnguillas() {
+        const lista = catalogoDisponible(CATALOGO_ANGUILLAS);
+        const total = Math.max(1, Math.ceil(lista.length / ANGUILLA_CARDS_POR_PAGINA));
+        if (paginaCatalogoAnguillas >= total) paginaCatalogoAnguillas = 0;
+        const inicio = paginaCatalogoAnguillas * ANGUILLA_CARDS_POR_PAGINA;
+        const items = lista.slice(inicio, inicio + ANGUILLA_CARDS_POR_PAGINA);
+        const grid = document.getElementById('gridAnguillasPantalla');
+        grid.style.gridTemplateRows = 'repeat(' + Math.max(1, Math.ceil(items.length / 3)) + ', minmax(0, 1fr))';
+        document.getElementById('paginaAnguillasPantalla').textContent = total > 1
+            ? 'PÁGINA ' + (paginaCatalogoAnguillas + 1) + ' DE ' + total : '';
+        grid.replaceChildren();
+        if (!items.length) {
+            const vacio = document.createElement('div');
+            vacio.className = 'catalogo-vacio';
+            vacio.textContent = 'No hay Anguillas disponibles.';
+            grid.appendChild(vacio);
+            return;
+        }
+        const ahora = segundosActualesCatalogo();
+        items.forEach(item => {
+            const hora = horaCierreCatalogo(item.horarios, ahora);
+            const card = document.createElement('article');
+            card.className = 'catalogo-loteria-card catalogo-anguilla-card';
+            const datos = document.createElement('div');
+            datos.className = 'catalogo-anguilla-datos';
+            const fecha = document.createElement('div');
+            fecha.className = 'catalogo-anguilla-fecha';
+            fecha.textContent = item.day === 'hoy' ? 'RESULTADO DE HOY' : 'ÚLTIMO RESULTADO';
+            const bolos = document.createElement('div');
+            bolos.className = 'catalogo-anguilla-bolos';
+            const numeros = item.nums || ['?', '?', '?'];
+            ['1ro', '2do', '3ro'].forEach((puesto, i) => {
+                const wrap = document.createElement('div');
+                wrap.className = 'catalogo-anguilla-bolo';
+                const bolo = document.createElement('div');
+                bolo.className = 'bolo ' + (item.nums ? (item.day === 'hoy' ? 'hoy' : 'ayer') : 'esperando');
+                bolo.textContent = numeros[i] || '?';
+                const etiqueta = document.createElement('div');
+                etiqueta.className = 'bolo-label';
+                etiqueta.textContent = puesto;
+                wrap.append(bolo, etiqueta);
+                bolos.appendChild(wrap);
+            });
+            const cierre = document.createElement('div');
+            cierre.className = 'catalogo-cierre';
+            cierre.textContent = 'CIERRE ' + hora;
+            const restante = document.createElement('div');
+            restante.className = 'catalogo-restante';
+            restante.dataset.horaCierre = hora;
+            datos.append(fecha, bolos, cierre, restante);
+            card.append(imagenCatalogo(item.nombre), datos);
+            grid.appendChild(card);
+        });
+        actualizarConteosCatalogo();
+    }
+
     function inicializarDatos() {
         database.ref('web_kiko/modo_emergencia').on('value', snap => {
             const activo = snap.val() === true;
@@ -831,9 +1097,18 @@
             }
         });
 
-        database.ref('web_kiko/vistaLoterias/activo').on('value', snap => {
-            if (snap.val() === true && !window.kikoActualizando && !window.location.pathname.endsWith('/loterias.html')) {
-                window.location.replace('loterias.html?ts=' + Date.now());
+        database.ref('web_kiko/vistaLoterias').on('value', snap => {
+            const config = snap.val() || {};
+            VISTA_LOTERIAS_ACTIVA = config.activo !== false;
+            MENSAJE_LOTERIAS = String(config.mensaje || '').trim();
+            LOTERIAS_DISPONIBLES = config.disponibles || {};
+            if (!sistemaIniciado || enTransmisionVivo) return;
+            if (estado === 'loterias' && VISTA_LOTERIAS_ACTIVA) renderCatalogoLoterias();
+            if (estado === 'anguillas' && VISTA_LOTERIAS_ACTIVA) renderCatalogoAnguillas();
+            if (!VISTA_LOTERIAS_ACTIVA && (estado === 'loterias' || estado === 'anguillas')) {
+                estado = 'branding';
+                mostrarVista('branding');
+                programarRotacion(tiempoRotacionGlobal);
             }
         });
 
@@ -871,6 +1146,8 @@
             if (sistemaIniciado && !enTransmisionVivo) {
                 if (estado === 'grid') scheduleRenderGrid();
                 if (estado === 'featured') scheduleRenderFeatured();
+                if (estado === 'loterias' && VISTA_LOTERIAS_ACTIVA) renderCatalogoLoterias();
+                if (estado === 'anguillas' && VISTA_LOTERIAS_ACTIVA) renderCatalogoAnguillas();
             }
         });
 
@@ -880,6 +1157,7 @@
         database.ref('sorteos_enloteria/resultados').on('value', snap => {
             const data = snap.val() || {};
             window._ultimosResultados = data;
+            actualizarCatalogosLoterias(data);
             const proc = procesarSorteosData(data, hoyStr, ayerStr);
             if (proc.length > 0) {
                 SORTEOS = ordenarSorteosCronologicamente(proc);
@@ -888,6 +1166,8 @@
             if (sistemaIniciado && !enTransmisionVivo) {
                 if (estado === 'grid') scheduleRenderGrid();
                 if (estado === 'featured') scheduleRenderFeatured();
+                if (estado === 'loterias' && VISTA_LOTERIAS_ACTIVA) renderCatalogoLoterias();
+                if (estado === 'anguillas' && VISTA_LOTERIAS_ACTIVA) renderCatalogoAnguillas();
             }
         });
 
@@ -920,7 +1200,7 @@
     }
 
     function mostrarVista(nombre) {
-        ['grid', 'featured', 'branding', 'ads', 'live'].forEach(v => {
+        ['grid', 'featured', 'loterias', 'anguillas', 'branding', 'ads', 'live'].forEach(v => {
             const el = document.getElementById('view-' + v);
             if (el) el.classList.add('hidden');
         });
@@ -945,24 +1225,59 @@
             gridPage++;
             mostrarVista('grid');
             renderGrid();
-        } else {
-            if (estado === 'grid') {
-                estado = 'featured';
-                mostrarVista('featured');
-                renderFeatured();
-            } else if (estado === 'featured') {
+        } else if (estado === 'grid') {
+            estado = 'featured';
+            mostrarVista('featured');
+            renderFeatured();
+        } else if (estado === 'featured') {
+            const hayLoterias = catalogoDisponible(CATALOGO_LOTERIAS).length > 0;
+            const hayAnguillas = catalogoDisponible(CATALOGO_ANGUILLAS).length > 0;
+            if (VISTA_LOTERIAS_ACTIVA && hayLoterias) {
+                estado = 'loterias';
+                paginaCatalogoLoterias = 0;
+                mostrarVista('loterias');
+                renderCatalogoLoterias();
+            } else if (VISTA_LOTERIAS_ACTIVA && hayAnguillas) {
+                estado = 'anguillas';
+                paginaCatalogoAnguillas = 0;
+                mostrarVista('anguillas');
+                renderCatalogoAnguillas();
+            } else {
                 estado = 'ad';
                 nextTime = renderAnuncioActual();
-            } else if (estado === 'ad') {
-                limpiarAnuncio();
-                estado = 'branding';
-                mostrarVista('branding');
-            } else if (estado === 'branding') {
-                estado = 'grid';
-                gridPage = 0;
-                mostrarVista('grid');
-                renderGrid();
             }
+        } else if (estado === 'loterias') {
+            const paginas = Math.max(1, Math.ceil(catalogoDisponible(CATALOGO_LOTERIAS).length / LOTERIAS_POR_PAGINA));
+            if (paginaCatalogoLoterias < paginas - 1) {
+                paginaCatalogoLoterias++;
+                renderCatalogoLoterias();
+            } else if (catalogoDisponible(CATALOGO_ANGUILLAS).length > 0) {
+                estado = 'anguillas';
+                paginaCatalogoAnguillas = 0;
+                mostrarVista('anguillas');
+                renderCatalogoAnguillas();
+            } else {
+                estado = 'ad';
+                nextTime = renderAnuncioActual();
+            }
+        } else if (estado === 'anguillas') {
+            const paginas = Math.max(1, Math.ceil(catalogoDisponible(CATALOGO_ANGUILLAS).length / ANGUILLA_CARDS_POR_PAGINA));
+            if (paginaCatalogoAnguillas < paginas - 1) {
+                paginaCatalogoAnguillas++;
+                renderCatalogoAnguillas();
+            } else {
+                estado = 'ad';
+                nextTime = renderAnuncioActual();
+            }
+        } else if (estado === 'ad') {
+            limpiarAnuncio();
+            estado = 'branding';
+            mostrarVista('branding');
+        } else if (estado === 'branding') {
+            estado = 'grid';
+            gridPage = 0;
+            mostrarVista('grid');
+            renderGrid();
         }
         programarRotacion(nextTime);
     }
@@ -1232,7 +1547,10 @@
         window.addEventListener('resize', dimensionarPantallaThrottled, { passive: true });
 
         updateDateTime();
-        setInterval(updateDateTime, 1000);
+        setInterval(() => {
+            updateDateTime();
+            actualizarConteosCatalogo();
+        }, 1000);
 
         // Reordenar cada minuto solo si hay cambios reales
         setInterval(() => {

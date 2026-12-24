@@ -435,8 +435,8 @@
                 </div>
             </div>
             <div class="flex-wrap" style="gap:8px; margin-bottom:16px;">
-                <button id="botonMostrarVistaLoterias" class="btn btn-success" onclick="cambiarVistaLoterias(true)">Mostrar en todas las pantallas</button>
-                <button id="botonOcultarVistaLoterias" class="btn btn-outline" onclick="cambiarVistaLoterias(false)">Volver a la pizarra</button>
+                <button id="botonMostrarVistaLoterias" class="btn btn-success" onclick="cambiarVistaLoterias(true)">Incluir en la rotación del index</button>
+                <button id="botonOcultarVistaLoterias" class="btn btn-outline" onclick="cambiarVistaLoterias(false)">Quitar de la rotación</button>
                 <span id="estadoVistaLoterias" class="status-badge status-inactive">Vista apagada</span>
             </div>
             <h3 style="margin:12px 0;">Loterías</h3>
@@ -641,10 +641,10 @@
 
     function escucharVistaLoteriasAdmin() {
         database.ref('web_kiko/vistaLoterias').on('value', snap => {
-            configuracionVistaLoterias = snap.val() || { activo: false, mensaje: '', disponibles: {} };
+            configuracionVistaLoterias = snap.val() || { activo: true, mensaje: '', disponibles: {} };
             const mensaje = document.getElementById('mensajeVistaLoterias');
             if (document.activeElement !== mensaje) mensaje.value = configuracionVistaLoterias.mensaje || '';
-            const activa = configuracionVistaLoterias.activo === true;
+            const activa = configuracionVistaLoterias.activo !== false;
             const estado = document.getElementById('estadoVistaLoterias');
             estado.textContent = activa ? 'Vista activa' : 'Vista apagada';
             estado.className = 'status-badge ' + (activa ? 'status-active' : 'status-inactive');
