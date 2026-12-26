@@ -102,16 +102,15 @@
         flex-shrink: 0;
     }
     .em-body.anguilla-tabla {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        grid-template-rows: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(5, minmax(0, 1fr));
     }
     .em-fila-anguilla {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: 150px minmax(0, 1fr);
         align-items: center;
-        justify-content: space-evenly;
-        gap: 7px;
-        padding: 10px;
+        gap: 12px;
+        padding: 10px 14px;
         background: linear-gradient(145deg, #fff, #f8fafc);
         border-top: 8px solid var(--ang-amarillo);
         border-radius: 20px;
@@ -119,23 +118,21 @@
         box-shadow: var(--sombra-suave);
     }
     .em-fila-identidad {
-        display: flex; flex-direction: row;
-        align-items: center; justify-content: center; gap: 8px;
-        width: 100%; min-width: 0;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 7px;
     }
-    .em-fila-logo { width: min(130px, 55%); height: 72px; object-fit: contain; }
+    .em-fila-logo { width: 130px; height: 76px; object-fit: contain; }
     .em-fila-hora {
         background: linear-gradient(135deg, var(--ang-naranja), var(--ang-naranja-brillante));
-        border-radius: 12px; padding: 5px 9px;
-        color: white; font-size: 18px; font-weight: 900; white-space: nowrap;
+        border-radius: 12px; padding: 4px 10px;
+        color: white; font-size: 20px; font-weight: 900; white-space: nowrap;
     }
-    .em-fila-resultados { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; width: 100%; }
-    .em-fila-fecha { font-size: 13px; font-weight: 900; color: #065f46; }
+    .em-fila-resultados { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+    .em-fila-fecha { font-size: 14px; font-weight: 900; color: #065f46; }
     .em-fila-fecha.ayer { color: #7c3a00; }
-    .em-fila-bolos { display: flex; justify-content: center; gap: 5px; width: 100%; }
+    .em-fila-bolos { display: flex; justify-content: center; gap: 8px; width: 100%; }
     .em-fila-bolo { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-    .em-fila-bolo .em-bolo { width: clamp(48px, 4.35vw, 82px); height: clamp(48px, 4.35vw, 82px); font-size: clamp(25px, 2.5vw, 40px); }
-    .em-fila-bolo .em-bolo-label { font-size: 10px; padding: 2px 7px; }
+    .em-fila-bolo .em-bolo { width: 84px; height: 84px; font-size: 42px; }
     .em-anguilla-ultimo {
         position: absolute; top: 0; right: 0; z-index: 2;
         padding: 3px 9px; border-bottom-left-radius: 10px;
@@ -184,16 +181,6 @@
         letter-spacing: 1px; text-transform: uppercase;
         z-index: 2;
     }
-    .em-countdown {
-        width: max-content; max-width: 100%;
-        padding: 3px 12px; border-radius: 14px;
-        color: #fff; background: linear-gradient(135deg, #0f766e, #10b981);
-        font-size: 17px; line-height: 1.25; font-weight: 900;
-        font-variant-numeric: tabular-nums; white-space: nowrap;
-    }
-    .em-countdown.urgente { background: linear-gradient(135deg, #b91c1c, #ef4444); }
-    .em-countdown.terminado { background: #64748b; }
-
     .em-card-top { text-align: center; width: 100%; flex-shrink: 0; }
     .em-card-logo {
         height: 95px; width: auto; max-width: 210px;
@@ -488,13 +475,11 @@
     let adIndexGlobal = 0;
     let estadoRotacion = 'grupos';
     let timerRotacion = null;
-    let contadorInterval = null;
 
     const SORTEOS_POR_PAGINA = 8;
-    const ANGUILLA_POR_PAGINA = 10;
+    const ANGUILLA_POR_PAGINA = 15;
     const TIEMPO_PAGINA = 12000;
     const TIEMPO_ANUNCIO = 8000;
-    const MINUTOS_AVISO = 10;
 
     const _logoCache = {};
     function normalizar(str) {
@@ -641,8 +626,6 @@
             const minSorteo = convertirHoraAminutos(g.hora);
             const minRestantes = minSorteo - horaActMin;
             const yaSalioHoy = tieneHoy;
-            const faltan10 = !tieneHoy && minRestantes > -5 && minRestantes <= MINUTOS_AVISO;
-
             const item = {
                 nombre: g.nombre, hora: g.hora,
                 day: tieneHoy ? 'hoy' : 'ayer',
@@ -650,7 +633,7 @@
                 nums: tieneHoy ? [numsHoy[0] ?? '', numsHoy[1] ?? '', numsHoy[2] ?? '']
                     : (tieneAyer ? [numsAyer[0], numsAyer[1], numsAyer[2]] : null),
                 esperando: !tieneHoy && !tieneAyer,
-                yaSalioHoy, faltan10, minRestantes, minSorteo
+                yaSalioHoy, minRestantes, minSorteo
             };
 
             if (esAnguilla) anguillas.push(item);
@@ -684,7 +667,6 @@
     }
 
     function renderPaginaAnguillas() {
-        clearInterval(contadorInterval);
         const body = document.getElementById('emBody');
         body.classList.add('anguilla-tabla');
         document.getElementById('emSeccion').textContent = 'ANGUILLA';
@@ -696,7 +678,7 @@
         if (paginaAnguillaActual >= total) paginaAnguillaActual = 0;
         const inicio = paginaAnguillaActual * ANGUILLA_POR_PAGINA;
         const items = SORTEOS_ANGUILLA.slice(inicio, inicio + ANGUILLA_POR_PAGINA);
-        body.style.gridTemplateRows = `repeat(${Math.max(1, Math.ceil(items.length / 5))}, minmax(0, 1fr))`;
+        body.style.gridTemplateRows = `repeat(${Math.max(1, Math.ceil(items.length / 3))}, minmax(0, 1fr))`;
         body.innerHTML = items.map(s => {
             const numeros = s.nums || ['?', '?', '?'];
             const clase = s.nums ? (s.day === 'ayer' ? 'ayer' : 'hoy') : 'esperando';
@@ -714,12 +696,10 @@
                     </div>
                     <div class="em-fila-resultados">
                         <div class="em-fila-fecha ${s.day}">${s.nums ? (s.day === 'hoy' ? 'HOY ' : 'AYER ') + s.fechaReal : 'ESPERANDO'}</div>
-                        ${!s.yaSalioHoy ? `<div class="em-countdown" data-min-sorteo="${s.minSorteo}"></div>` : ''}
                         <div class="em-fila-bolos">${bolos}</div>
                     </div>
                 </div>`;
         }).join('');
-        iniciarContadores();
     }
 
     function renderLoteriaHTML(s, esUltimo) {
@@ -736,8 +716,7 @@
         const txtFecha = s.esperando ? 'ESPERANDO RESULTADO' :
             (s.day === 'hoy' ? 'HOY' : 'AYER') + (s.fechaReal ? ' ' + s.fechaReal : '');
         const claseFecha = s.esperando ? 'contando' : (s.day === 'hoy' ? 'hoy' : 'ayer');
-        const fechaTagHtml = `<div class="em-card-fecha ${claseFecha}">${txtFecha}</div>` +
-            (!s.yaSalioHoy ? `<div class="em-countdown" data-min-sorteo="${s.minSorteo}"></div>` : '');
+        const fechaTagHtml = `<div class="em-card-fecha ${claseFecha}">${txtFecha}</div>`;
 
         return `
             <div class="em-card ${esUltimo ? 'ultimo' : ''}">
@@ -770,33 +749,6 @@
         const items = SORTEOS_OTRAS.slice(start, start + SORTEOS_POR_PAGINA);
 
         body.innerHTML = items.map(s => renderLoteriaHTML(s, Boolean(s.marcaUltimo))).join('');
-        iniciarContadores();
-    }
-
-    function iniciarContadores() {
-        clearInterval(contadorInterval);
-        const actualizar = () => {
-            const rd = getAhoraRD();
-            const ahoraSeg = rd.hours * 3600 + rd.minutes * 60 + rd.seconds;
-            document.querySelectorAll('.em-countdown[data-min-sorteo]').forEach(el => {
-                const minSorteo = parseInt(el.dataset.minSorteo, 10);
-                const sorteo = minSorteo * 60;
-                const diff = sorteo - ahoraSeg;
-                if (diff <= 0) {
-                    el.textContent = '⏳ ESPERANDO RESULTADO';
-                    el.classList.add('terminado');
-                    el.classList.remove('urgente');
-                    return;
-                }
-                const mm = Math.floor(diff / 60);
-                const ss = diff % 60;
-                el.textContent = `⏱ FALTAN ${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
-                el.classList.remove('terminado');
-                el.classList.toggle('urgente', diff <= MINUTOS_AVISO * 60);
-            });
-        };
-        actualizar();
-        contadorInterval = setInterval(actualizar, 1000);
     }
 
     function renderAnuncioFullscreen() {
