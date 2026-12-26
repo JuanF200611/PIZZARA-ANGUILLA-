@@ -155,6 +155,12 @@
         position: absolute;
         inset: 0;
     }
+    .em-body.tradicionales-ultimos {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: minmax(0, 1fr);
+        gap: 18px;
+        padding: 14px 18px;
+    }
 
     .em-card {
         background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
@@ -257,6 +263,14 @@
         padding: 3px 12px; border-radius: 8px;
         border: 1px solid rgba(0,0,0,0.1);
     }
+    .tradicionales-ultimos .em-card { padding: 24px 18px; border-top-width: 12px; }
+    .tradicionales-ultimos .em-card-logo { height: 190px; max-width: 360px; margin-bottom: 16px; }
+    .tradicionales-ultimos .em-card-nombre { font-size: 40px; }
+    .tradicionales-ultimos .em-card-hora { font-size: 34px; padding: 8px 22px; }
+    .tradicionales-ultimos .em-card-fecha { font-size: 24px; padding: 10px 20px; margin-top: 10px; }
+    .tradicionales-ultimos .em-bolos { gap: 26px; }
+    .tradicionales-ultimos .em-bolo { width: 170px; height: 170px; font-size: 84px; border-width: 6px; }
+    .tradicionales-ultimos .em-bolo-label { font-size: 19px; padding: 6px 18px; }
 
     /* ============================================================
        ANUNCIO — IDÉNTICO AL DE index.html
@@ -473,13 +487,11 @@
     let SORTEOS_ANGUILLA = [];
     let SORTEOS_OTRAS = [];
 
-    let paginaActual = 0;
     let paginaAnguillaActual = 0;
     let adIndexGlobal = 0;
     let estadoRotacion = 'grupos';
     let timerRotacion = null;
 
-    const SORTEOS_POR_PAGINA = 8;
     const ANGUILLA_POR_PAGINA = 15;
     const TIEMPO_PAGINA = 12000;
     const TIEMPO_ANUNCIO = 8000;
@@ -659,11 +671,11 @@
         ordenar(anguillas);
         ordenar(otras);
 
-        const ultimosTres = [...anguillas, ...otras]
-            .filter(item => item.yaSalioHoy)
-            .sort((a, b) => b.minSorteo - a.minSorteo)
+        const ultimosPorCategoria = arr => arr.filter(item => item.nums)
+            .sort((a, b) => (a.day === b.day ? b.minSorteo - a.minSorteo : a.day === 'hoy' ? -1 : 1))
             .slice(0, 3);
-        ultimosTres.forEach((item, indice) => { item.marcaUltimo = indice + 1; });
+        ultimosPorCategoria(anguillas).forEach((item, indice) => { item.marcaUltimo = indice + 1; });
+        ultimosPorCategoria(otras).forEach((item, indice) => { item.marcaUltimo = indice + 1; });
 
         SORTEOS_ANGUILLA = anguillas;
         SORTEOS_OTRAS = otras;
@@ -671,6 +683,7 @@
 
     function renderPaginaAnguillas() {
         const body = document.getElementById('emBody');
+        body.classList.remove('tradicionales-ultimos');
         body.classList.add('anguilla-tabla');
         document.getElementById('emSeccion').textContent = 'ANGUILLA';
         const total = Math.ceil(SORTEOS_ANGUILLA.length / ANGUILLA_POR_PAGINA);
@@ -740,17 +753,16 @@
     function renderPaginaLoterias() {
         const body = document.getElementById('emBody');
         body.classList.remove('anguilla-tabla');
+        body.classList.add('tradicionales-ultimos');
         body.style.gridTemplateRows = '';
         document.getElementById('emSeccion').textContent = 'LOTERÍAS TRADICIONALES';
-        if (SORTEOS_OTRAS.length === 0) {
-            body.innerHTML = `<div class="em-vacio">NO HAY OTRAS LOTERÍAS CON RESULTADOS</div>`;
+        const items = SORTEOS_OTRAS.filter(s => s.nums)
+            .sort((a, b) => (a.day === b.day ? b.minSorteo - a.minSorteo : a.day === 'hoy' ? -1 : 1))
+            .slice(0, 3);
+        if (items.length === 0) {
+            body.innerHTML = `<div class="em-vacio">ESPERANDO LOS ÚLTIMOS SORTEOS TRADICIONALES</div>`;
             return;
         }
-        const totalPaginas = Math.ceil(SORTEOS_OTRAS.length / SORTEOS_POR_PAGINA);
-        if (paginaActual >= totalPaginas) paginaActual = 0;
-        const start = paginaActual * SORTEOS_POR_PAGINA;
-        const items = SORTEOS_OTRAS.slice(start, start + SORTEOS_POR_PAGINA);
-
         body.innerHTML = items.map(s => renderLoteriaHTML(s, Boolean(s.marcaUltimo))).join('');
     }
 
@@ -821,7 +833,6 @@
 
     function cancelarTimerRotacion() { if (timerRotacion) { clearTimeout(timerRotacion); timerRotacion = null; } }
     function iniciarCiclo() {
-        paginaActual = 0;
         paginaAnguillaActual = 0;
         if (!SORTEOS_OTRAS.length && SORTEOS_ANGUILLA.length) {
             estadoRotacion = 'anguillas';
@@ -834,12 +845,6 @@
     }
 
     function avanzarPagina() {
-        if (estadoRotacion === 'grupos' && (paginaActual + 1) * SORTEOS_POR_PAGINA < SORTEOS_OTRAS.length) {
-            paginaActual++;
-            renderPaginaLoterias();
-            programarSiguientePaso();
-            return;
-        }
         if (estadoRotacion === 'grupos' && SORTEOS_ANGUILLA.length) {
             estadoRotacion = 'anguillas';
             paginaAnguillaActual = 0;
